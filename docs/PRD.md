@@ -19,6 +19,7 @@ macOS/Linux CLI that backs up and restores Cursor **context storage** (`cursorDi
 | `ccb list <zip-or-dir>` | Manifest inspection |
 | `ccb verify <zip>` | Integrity + schema validation |
 | `ccb clean` | Remove stale workspace storage |
+| `ccb browse` | Interactive TUI to browse and delete workspace storage |
 
 ## Key decisions
 

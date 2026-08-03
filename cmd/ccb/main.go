@@ -7,6 +7,7 @@ import (
 
 	"github.com/nikitaycs50/ccb/internal/about"
 	"github.com/nikitaycs50/ccb/internal/backup"
+	"github.com/nikitaycs50/ccb/internal/browse"
 	"github.com/nikitaycs50/ccb/internal/clean"
 	"github.com/nikitaycs50/ccb/internal/listcmd"
 	"github.com/nikitaycs50/ccb/internal/restore"
@@ -70,6 +71,7 @@ func main() {
 		listCmd(),
 		verifyCmd(),
 		cleanCmd(),
+		browseCmd(),
 		aboutCmd(),
 		versionCmd(),
 	)
@@ -211,6 +213,47 @@ func cleanCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&noBackupFirst, "no-backup-first", false, "disable backup-first (requires extra confirmation)")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompts")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "list candidates only")
+	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
+		if noBackupFirst {
+			backupFirst = false
+		}
+		return nil
+	}
+	return cmd
+}
+
+func browseCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "browse",
+		Short: "Browse live workspace storage (interactive TUI)",
+		Long: strings.TrimSpace(`
+Interactive MC-style browser for Cursor workspaceStorage/<hash>/ folders.
+Inspect stats and files, multi-select entries, and delete unused workspaces.
+Never touches global storage.
+
+Examples:
+  ccb browse
+  ccb browse --missing-only
+  ccb browse --dry-run
+  ccb browse --user-dir ~/Library/Application\\ Support/Cursor/User
+`),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return browse.Run(browse.Options{
+				UserDir:     userDir,
+				OutputDir:   outputDir,
+				MissingOnly: missingOnly,
+				BackupFirst: backupFirst,
+				Yes:         yes,
+				DryRun:      dryRun,
+			})
+		},
+	}
+	cmd.Flags().StringVar(&userDir, "user-dir", "", "override Cursor User directory")
+	cmd.Flags().BoolVar(&missingOnly, "missing-only", false, "only workspaces whose project path is gone")
+	cmd.Flags().BoolVar(&backupFirst, "backup-first", true, "backup each workspace before deleting")
+	cmd.Flags().BoolVar(&noBackupFirst, "no-backup-first", false, "disable backup-first (requires extra confirmation)")
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip delete confirmation in TUI")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "delete plan only, no removal")
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
 		if noBackupFirst {
 			backupFirst = false

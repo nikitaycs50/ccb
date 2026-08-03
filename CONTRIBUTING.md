@@ -24,9 +24,11 @@ make test && make test-e2e
 ## Project layout
 
 - `cmd/ccb/` — CLI entrypoint (Cobra)
-- `internal/` — backup, restore, schema, archive, UI, etc.
+- `internal/` — backup, restore, browse, workspaces, schema, archive, UI, etc.
 - `docs/` — user and safety documentation
 - `test/e2e/` — end-to-end CLI tests
+
+TUI (`ccb browse`) uses [bubbletea](https://github.com/charmbracelet/bubbletea). Test via model unit tests and non-TTY e2e smoke — no interactive terminal in CI.
 
 ## Versioning and releases
 

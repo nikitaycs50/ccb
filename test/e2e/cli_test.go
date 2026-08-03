@@ -22,7 +22,7 @@ func TestCLIVersion(t *testing.T) {
 
 func TestCLIHelp(t *testing.T) {
 	out := runCCB(t, "--help")
-	for _, cmd := range []string{"backup", "restore", "list", "verify", "clean", "about"} {
+	for _, cmd := range []string{"backup", "restore", "list", "verify", "clean", "browse", "about"} {
 		if !strings.Contains(out, cmd) {
 			t.Fatalf("help missing command %q", cmd)
 		}
@@ -195,6 +195,17 @@ func TestCLIBackupListVerify(t *testing.T) {
 	verifyOut := runCCB(t, "verify", zips[0])
 	if !strings.Contains(verifyOut, "verify complete") {
 		t.Fatalf("verify failed: %s", verifyOut)
+	}
+}
+
+func TestCLIBrowseNonTTY(t *testing.T) {
+	userDir := t.TempDir()
+	if err := testdb.WriteFakeUserLayout(userDir); err != nil {
+		t.Fatal(err)
+	}
+	out := runCCB(t, "browse", "--user-dir", userDir)
+	if !strings.Contains(out, "PROJECT") || !strings.Contains(out, "interactive browse") {
+		t.Fatalf("browse non-TTY output unexpected: %s", out)
 	}
 }
 

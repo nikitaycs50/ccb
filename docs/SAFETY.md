@@ -19,6 +19,7 @@ Cursor uses SQLite **WAL mode** (`state.vscdb-wal`, `state.vscdb-shm`). A naive 
 | `verify` | Read-only (extract to temp) |
 | `restore` | **Writes** (with safety net) |
 | `clean` | **Deletes** workspace dirs (with backup-first default) |
+| `browse` | Read-only until delete; then **Deletes** selected workspace dirs (same safeguards as `clean`) |
 
 ## Schema fail-loud
 
@@ -46,12 +47,13 @@ Every restore:
 
 Use `--dry-run` to preview without writing.
 
-## Clean safeguards
+## Clean / browse safeguards
 
 - **Never touches `globalStorage`**
 - `--backup-first` is **on by default**
-- `--no-backup-first` requires **explicit confirmation even with `-y`**
-- Lists every candidate with project path, last-used date, and size before delete
+- `--no-backup-first` requires **explicit confirmation even with `-y`** (CLI `clean`; TUI `browse` shows a warning in the confirm dialog)
+- `clean` lists every candidate with project path, last-used date, and size before delete
+- `browse` shows stats and files for the focused workspace; delete requires TUI confirmation (unless `-y`)
 
 ## Threat model
 

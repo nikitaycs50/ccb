@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/nikitaycs50/ccb/internal/paths"
 	"github.com/nikitaycs50/ccb/internal/testdb"
@@ -61,5 +62,52 @@ func TestDirSize(t *testing.T) {
 	n, err := paths.DirSize(dir)
 	if err != nil || n != 5 {
 		t.Fatalf("size=%d err=%v", n, err)
+	}
+}
+
+func TestMaxModTime(t *testing.T) {
+	dir := t.TempDir()
+	old := filepath.Join(dir, "old.txt")
+	newF := filepath.Join(dir, "new.txt")
+	os.WriteFile(old, []byte("a"), 0o644)
+	os.WriteFile(newF, []byte("bbb"), 0o644)
+	newer := time.Now().Add(2 * time.Hour)
+	os.Chtimes(newF, newer, newer)
+
+	got, err := paths.MaxModTime(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Before(time.Now()) {
+		t.Fatalf("expected recent max mtime, got %v", got)
+	}
+}
+
+func TestDirCreatedTime(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "only.txt")
+	os.WriteFile(f, []byte("x"), 0o644)
+	got, err := paths.DirCreatedTime(dir)
+	if err != nil || got.IsZero() {
+		t.Fatalf("created=%v err=%v", got, err)
+	}
+}
+
+func TestListFiles(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("bb"), 0o644)
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644)
+
+	files, total, err := paths.ListFiles(dir, 10)
+	if err != nil || total != 2 || len(files) != 2 {
+		t.Fatalf("files=%v total=%d err=%v", files, total, err)
+	}
+	if files[0].Name != "a.txt" || files[1].Name != "b.txt" {
+		t.Fatalf("unexpected order: %+v", files)
+	}
+
+	files, total, err = paths.ListFiles(dir, 1)
+	if err != nil || total != 2 || len(files) != 1 {
+		t.Fatalf("limit failed: files=%v total=%d err=%v", files, total, err)
 	}
 }

@@ -6,9 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-08-03
+
+### Added
+
+- `ccb browse` — full-screen dual-pane TUI for live workspace storage: list, stats, file contents, multi-select delete
+- Shared `internal/workspaces` layer; `clean` refactored to use the same delete path
+- `paths.MaxModTime`, `DirCreatedTime`, `ListFiles` for accurate workspace stats in the browser
+- bubbletea/bubbles/lipgloss dependencies for the TUI
+
 ### Changed
 
-- Documentation and CLI copy: reframe from "chat backup" to **Cursor context storage** (conversations, agent state, in-DB artifacts); add [docs/SCOPE.md](docs/SCOPE.md)
+- `clean` deletion logic extracted to `workspaces.Remove()` (behavior unchanged)
+- Documentation reframe: “chat backup” → **Cursor context storage** ([docs/SCOPE.md](docs/SCOPE.md))
 
 ## [1.0.0] — 2026-08-03
 
@@ -21,4 +31,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 - Phased restore prompts (safety backup, extract/verify, overwrite confirm)
 - macOS + Linux; incomplete workspace DBs skipped with a warning on full backup
 
+[1.1.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.0
 [1.0.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.0.0

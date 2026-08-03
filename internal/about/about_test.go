@@ -34,6 +34,7 @@ func TestRunContainsStorySections(t *testing.T) {
 		"context storage",
 		"Safety highlights",
 		"VACUUM INTO",
+		"browse",
 		"Non-goals",
 		"NikitaY",
 		version.Version,

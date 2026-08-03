@@ -2,6 +2,8 @@
 
 **Scriptable backup, restore, and cleanup for Cursor context storage** on macOS and Linux.
 
+![ccb browse — MC-style workspace browser TUI](images/tui.png)
+
 Cursor persists composer/agent **context** (conversations, agent state, checkpoints, in-database artifacts) in local SQLite files (`state.vscdb`) with no official export. `ccb` creates consistent snapshots (even while Cursor is running), packages them as verified zip archives, and supports safe restore with automatic rollback. It does **not** back up your project source code or editor settings.
 
 ## What is backed up
@@ -48,6 +50,9 @@ See **[docs/HOW-TO.md](docs/HOW-TO.md)** for prebuilt binaries (when available),
 
 # Restore (offers pre-restore safety zip; default Yes)
 ./bin/ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
+
+# Browse live workspace storage (interactive TUI)
+./bin/ccb browse
 ```
 
 ## Commands
@@ -59,6 +64,7 @@ See **[docs/HOW-TO.md](docs/HOW-TO.md)** for prebuilt binaries (when available),
 | `ccb list <zip-or-dir>` | Print manifest without extracting |
 | `ccb verify <zip>` | Zip CRC + SQLite integrity + schema checks |
 | `ccb clean` | Remove stale workspace folders (never touches global) |
+| `ccb browse` | Browse workspace storage interactively (MC-style TUI; see [screenshot](images/tui.png)) |
 | `ccb about` | Explain what ccb is and how it works |
 | `ccb --about` | Same as `ccb about` (root flag) |
 | `ccb version` | Print version |
@@ -73,7 +79,7 @@ Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected whe
 - **Schema fail-loud** — global must look like Cursor context storage; incomplete workspaces are skipped with a warning
 - **Pre-restore safety zip** — offered on restore (default Yes); skip only after extra confirm
 - **Rollback** on integrity failure during restore
-- **`clean` never touches global storage**; `--backup-first` is on by default
+- **`clean` / `browse` never touch global storage**; `--backup-first` is on by default
 
 ## `--workspace` semantics
 
@@ -100,7 +106,7 @@ No cloud sync, no context parsing/search, no Windows, no merge-restore, no incre
 
 ```bash
 make test       # unit + integration tests (fake Cursor User dirs only)
-make test-e2e   # CLI smoke: version, backup dry-run, list, verify on temp data
+make test-e2e   # CLI smoke: version, backup dry-run, list, verify, browse on temp data
 ```
 
 Tests never touch your live Cursor storage.

@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
+	"time"
 )
 
 // Layout describes discovered Cursor User storage paths.
@@ -188,4 +190,96 @@ func LastUsedTime(ws Workspace) (os.FileInfo, error) {
 		return info, nil
 	}
 	return os.Stat(ws.Dir)
+}
+
+// FileEntry is one file under a workspace directory (relative name + size).
+type FileEntry struct {
+	Name      string
+	SizeBytes int64
+	ModTime   time.Time
+}
+
+// MaxModTime returns the latest modification time of any file under dir.
+func MaxModTime(dir string) (time.Time, error) {
+	var max time.Time
+	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		if t := info.ModTime(); t.After(max) {
+			max = t
+		}
+		return nil
+	})
+	return max, err
+}
+
+// DirCreatedTime returns directory birth time when the OS exposes it, otherwise
+// the oldest file modification time in the tree.
+func DirCreatedTime(dir string) (time.Time, error) {
+	info, err := os.Stat(dir)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if t := birthTime(info); !t.IsZero() {
+		return t, nil
+	}
+	var oldest time.Time
+	var found bool
+	err = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		t := info.ModTime()
+		if bt := birthTime(info); !bt.IsZero() {
+			t = bt
+		}
+		if !found || t.Before(oldest) {
+			oldest = t
+			found = true
+		}
+		return nil
+	})
+	if found {
+		return oldest, err
+	}
+	return info.ModTime(), err
+}
+
+// ListFiles returns up to limit files under dir sorted by name.
+func ListFiles(dir string, limit int) ([]FileEntry, int, error) {
+	var files []FileEntry
+	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		files = append(files, FileEntry{
+			Name:      rel,
+			SizeBytes: info.Size(),
+			ModTime:   info.ModTime(),
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	total := len(files)
+	if limit > 0 && len(files) > limit {
+		files = files[:limit]
+	}
+	return files, total, nil
 }

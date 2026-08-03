@@ -16,12 +16,12 @@ Complete installation and usage guide for macOS and Linux.
 
 ```bash
 # Example: macOS Apple Silicon
-curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.0.0/ccb-darwin-arm64
+curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.0/ccb-darwin-arm64
 chmod +x ccb-darwin-arm64
 sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
 
 ccb version
-# 1.0.0
+# 1.1.0
 ```
 
 ### From source
@@ -187,6 +187,58 @@ ccb clean --older-than 12m --dry-run
 
 When both `--older-than` and `--missing-only` are set, candidates match if **older than threshold OR project folder is missing**.
 
+"Last used" for `clean` = mtime of `state.vscdb`. For `browse`, "last used" = **max mtime of any file** under the workspace dir.
+
+## Browse workspaces
+
+Interactive MC-style TUI for live `workspaceStorage/<hash>/` folders. Inspect stats and files, multi-select entries, and delete unused workspaces (e.g. projects no longer on disk). **Never touches global storage.**
+
+![ccb browse TUI — workspace list, details, and file pane](../images/tui.png)
+
+```bash
+ccb browse
+ccb browse --missing-only          # only workspaces whose project path is gone
+ccb browse --dry-run               # delete plan only, no removal
+ccb browse -y                      # skip delete confirmation in TUI
+```
+
+### Keybindings
+
+| Key | Action |
+|-----|--------|
+| `j` / `k`, `↑` / `↓` | Move focus in workspace list (scrolls as needed) |
+| `PgUp` / `PgDn` | Jump one page up/down in the list |
+| `Home` / `End` | Jump to first/last workspace |
+| `s` | Sort by size (toggle ↑/↓; largest/newest first by default) |
+| `t` | Sort by last used date (toggle ↑/↓) |
+| `p` | Sort by project path (A→Z) |
+| `Space` | Toggle multi-select on focused row |
+| `a` | Select all visible (after filter) |
+| `A` | Clear selection |
+| `/` | Filter by project path or hash |
+| `Enter` | Refresh file list for focused workspace |
+| `d` | Delete selected (or focused if none selected) |
+| `h`, `?` | Show keybindings help |
+| `q`, `Ctrl+C` | Quit |
+
+Delete uses the same safeguards as `clean`: `--backup-first` on by default (workspace-only zips to `-o`), TUI confirmation before removal.
+
+### Flags
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--user-dir` | OS default | Override Cursor User directory |
+| `--missing-only` | off | Show only workspaces whose project folder no longer exists |
+| `--backup-first` | **on** | Backup each workspace before delete |
+| `--no-backup-first` | off | Skip backup — confirm dialog warns in TUI |
+| `-y` / `--yes` | off | Skip delete confirmation in TUI |
+| `--dry-run` | off | Show delete plan without removing |
+| `-o` | `./ccb-backups` | Where pre-delete backups go |
+
+### Non-TTY
+
+When stdout/stdin are not a terminal (scripts, CI), `ccb browse` prints a summary table and exits — no broken half-TUI.
+
 ## Troubleshooting
 
 ### Cursor is running
@@ -225,6 +277,9 @@ ccb restore ./ccb-backups/pre-restore-<timestamp>.zip -y
 
 **Q: What is ccb?**  
 A: Run `ccb about` or `ccb --about` for a full overview (problem, mental model, commands, safety).
+
+**Q: How do I pick which workspaces to delete?**  
+A: Run `ccb browse` for an interactive TUI, or use `ccb clean --older-than` for age-based batch removal.
 
 **Q: Will my context appear after restore?**  
 A: Only if you restore **both** global and the relevant workspace DBs. Global has content; workspace has the thread index.

@@ -16,25 +16,7 @@ Bugfixes and improvements based on initial tool publication.
 
 ## Next
 
-### Interactive workspace picker for `ccb clean`
-
-**Problem:** `clean` today filters with `--older-than` (and optional `--missing-only`), lists every match, then deletes **all** candidates after one confirmation. There is no way to pick individual workspaces.
-
-**Proposed UX:**
-
-- List workspace storage folders (`workspaceStorage/<hash>/`) in a table:
-  - **Project path** (from `workspace.json`, or `(missing)` / `(unknown)`)
-  - **Size** — total bytes under the workspace dir
-  - **Created** — directory creation time (or oldest file ctime/birthtime where the OS exposes it)
-  - **Last used** — **max mtime of any file** under the workspace dir (not only `state.vscdb`)
-- Let the user **select a subset** to delete (interactive checklist or numbered input, e.g. `1,3,5`)
-- Keep existing safeguards: `--backup-first` on by default, `--dry-run` shows the table only, never touch `globalStorage`
-
-**Implementation notes:**
-
-- Today `paths.LastUsedTime()` uses `state.vscdb` mtime only; this feature needs something like `paths.MaxModTime(dir)` for accurate “last activity”
-- May coexist with `--older-than` as a pre-filter, or a new mode e.g. `ccb clean --interactive` that skips age filter
-- Align column output with colored help / tabwriter patterns used elsewhere
+_(Nothing queued — see [CHANGELOG](../CHANGELOG.md) v1.1.0 for the interactive workspace browser.)_
 
 ---
 
