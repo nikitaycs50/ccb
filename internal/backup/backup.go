@@ -13,6 +13,7 @@ import (
 	"github.com/nikitay/ccb/internal/paths"
 	"github.com/nikitay/ccb/internal/progress"
 	"github.com/nikitay/ccb/internal/prompt"
+	"github.com/nikitay/ccb/internal/reveal"
 	"github.com/nikitay/ccb/internal/schema"
 	"github.com/nikitay/ccb/internal/sqlitebak"
 	"github.com/nikitay/ccb/internal/ui"
@@ -29,6 +30,8 @@ type Options struct {
 	Verbose      bool
 	ZipBasename  string // optional override for zip filename stem
 	SkipMissing  bool   // skip missing DBs instead of failing (safety backups)
+	Reveal       bool   // macOS: reveal zip in Finder after backup (no prompt)
+	NoReveal     bool   // skip Finder reveal prompt
 }
 
 // Result summarizes a completed backup.
@@ -277,6 +280,12 @@ func Run(opts Options) (*Result, error) {
 		ui.Label("size:"), "~"+humanBytes(totalBytes),
 		ui.Label("zip:"), ui.Path(zipPath),
 		ui.Label("sha256:"), ui.Value(zipSHA))
+
+	if !opts.NoReveal {
+		if err := reveal.OfferAfterBackup(zipPath, opts.Yes, opts.Reveal, opts.DryRun); err != nil {
+			return nil, err
+		}
+	}
 
 	return &Result{
 		ZipPath:    zipPath,

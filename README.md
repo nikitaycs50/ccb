@@ -55,7 +55,7 @@ See **[docs/HOW-TO.md](docs/HOW-TO.md)** for prebuilt binaries (when available),
 | `ccb --about` | Same as `ccb about` (root flag) |
 | `ccb version` | Print version |
 
-Common flags: `-o/--output`, `-y/--yes`, `--dry-run`, `-v/--verbose`, `--no-color`
+Common flags: `-o/--output`, `-y/--yes`, `--dry-run`, `-v/--verbose`, `--no-color`, `--reveal` / `--no-reveal` (macOS Finder, backup only)
 
 Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected when output is not a TTY).
 
@@ -77,6 +77,7 @@ Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected whe
 - [ARCHIVE-FORMAT.md](docs/ARCHIVE-FORMAT.md) — zip layout and manifest schema
 - [SAFETY.md](docs/SAFETY.md) — WAL, rollback, threat model
 - [PRD.md](docs/PRD.md) — product requirements
+- [ROADMAP.md](docs/ROADMAP.md) — planned features and ideas
 - [VERSIONING.md](docs/VERSIONING.md) — how to bump patch/minor/major
 - [CHANGELOG.md](CHANGELOG.md) — release history
 - [CONTRIBUTING.md](CONTRIBUTING.md) — build and test for contributors

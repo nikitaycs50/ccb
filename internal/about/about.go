@@ -64,6 +64,7 @@ func Run() error {
 	fmt.Fprintln(out, "  docs/ARCHIVE-FORMAT.md zip layout and manifest")
 	fmt.Fprintln(out, "  docs/SAFETY.md         WAL, rollback, threat model")
 	fmt.Fprintln(out, "  docs/VERSIONING.md     release version bumps")
+	fmt.Fprintln(out, "  docs/ROADMAP.md        planned features")
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, ui.Hint(version.Banner()+" — MIT License, no telemetry."))
 	return nil

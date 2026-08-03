@@ -71,7 +71,11 @@ ccb backup -w /path/to/my/project       # one workspace only (NO global)
 ccb backup --dry-run                    # show plan, no write
 ccb backup -y                           # skip confirmation (auto-suffix if zip exists)
 ccb backup -v                           # verbose + log file in output dir
+ccb backup --reveal                     # macOS: open backup in Finder when done (no prompt)
+ccb backup --no-reveal                  # macOS: skip Finder reveal prompt
 ```
+
+On **macOS**, after a successful backup `ccb` asks `Reveal backup in Finder? [Y/n]` when run interactively. Press Enter for yes. Skipped with `-y` (cron/scripts) unless you pass `--reveal`.
 
 ### `--workspace` semantics (important)
 

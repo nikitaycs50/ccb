@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/nikitay/ccb/internal/about"
 	"github.com/nikitay/ccb/internal/backup"
@@ -25,6 +26,8 @@ var (
 	verbose       bool
 	noColor       bool
 	noAutoClose   bool
+	revealFinder  bool
+	noReveal      bool
 	olderThan     string
 	missingOnly   bool
 	backupFirst   = true
@@ -92,6 +95,8 @@ func backupCmd() *cobra.Command {
 				Yes:        yes,
 				DryRun:     dryRun,
 				Verbose:    verbose,
+				Reveal:     revealFinder,
+				NoReveal:   noReveal,
 			})
 			return err
 		},
@@ -101,14 +106,25 @@ func backupCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&globalOnly, "global-only", false, "backup global storage only")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompts")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show plan without writing")
+	cmd.Flags().BoolVar(&revealFinder, "reveal", false, "reveal backup in Finder when done (macOS)")
+	cmd.Flags().BoolVar(&noReveal, "no-reveal", false, "do not offer to reveal backup in Finder (macOS)")
 	return cmd
 }
 
 func restoreCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "restore <zip>",
+		Use:   "restore <zip-or-dir>",
 		Short: "Restore Cursor chat storage from a backup zip",
-		Args:  cobra.ExactArgs(1),
+		Long:  "Overwrite live Cursor storage from a backup archive.\n\nArgument: path to a ccb-*.zip file, or a directory (uses the newest ccb-*.zip inside).",
+		Example: strings.TrimSpace(`
+ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb restore ./ccb-backups/
+ccb restore ~/Backups/cursor/ccb-myhost-20260803-142200.zip -y
+`),
+		Args: exactArgsHint(1, "<zip-or-dir>  path to backup .zip or folder containing ccb-*.zip",
+			"ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip",
+			"ccb restore ./ccb-backups/",
+		),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return restore.Run(restore.Options{
 				ZipPath:     args[0],
@@ -136,7 +152,16 @@ func listCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list <zip-or-dir>",
 		Short: "List backup archive contents",
-		Args:  cobra.ExactArgs(1),
+		Long:  "Print manifest summary for one or more backup archives.\n\nArgument: path to a ccb-*.zip file, or a directory of ccb-*.zip files.",
+		Example: strings.TrimSpace(`
+ccb list ./ccb-backups/
+ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb list ~/Backups/cursor/
+`),
+		Args: exactArgsHint(1, "<zip-or-dir>  path to backup .zip or folder containing ccb-*.zip",
+			"ccb list ./ccb-backups/",
+			"ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip",
+		),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return listcmd.Run(args[0])
 		},
@@ -147,7 +172,14 @@ func verifyCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "verify <zip>",
 		Short: "Verify backup zip integrity and database health",
-		Args:  cobra.ExactArgs(1),
+		Long:  "Check zip CRC, SQLite integrity, and schema for a single backup archive.\n\nArgument: path to one ccb-*.zip file (not a directory).",
+		Example: strings.TrimSpace(`
+ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb verify ~/Backups/cursor/ccb-myhost-20260803-142200.zip
+`),
+		Args: exactArgsHint(1, "<zip>  path to one backup .zip file",
+			"ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip",
+		),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return verify.Run(args[0])
 		},

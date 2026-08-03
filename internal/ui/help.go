@@ -51,7 +51,10 @@ const subHelpTemplate = `{{with (or .Long .Short)}}{{. | trim}}
 {{.}}{{end}}{{end}}{{if .HasAvailableInheritedFlags}}
 
 {{bold "Global Flags:"}}{{range .InheritedFlags.FlagUsages | flagLines}}
-{{.}}{{end}}{{end}}
+{{.}}{{end}}{{end}}{{if .HasExample}}
+
+{{bold "Examples:"}}{{range .Example | exampleLines}}
+  {{usageColor .}}{{end}}{{end}}
 
 {{hint (printf "ccb %s" appVersion)}}
 `
@@ -81,6 +84,19 @@ func init() {
 	cobra.AddTemplateFunc("versionLine", func() string {
 		return CommandName("ccb") + " " + Value(version.Version)
 	})
+	cobra.AddTemplateFunc("exampleLines", exampleLines)
+}
+
+// exampleLines splits a cobra Example block into non-empty trimmed lines.
+func exampleLines(raw string) []string {
+	var out []string
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 // cmdRow formats "  <name padded>  <short>" with color only on the name.

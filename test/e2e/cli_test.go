@@ -71,6 +71,41 @@ func TestCLIHelpAlignment(t *testing.T) {
 	assertSameColumn(t, "flags", flagCols, out)
 }
 
+func TestCLIMissingArgHints(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want []string
+	}{
+		{
+			args: []string{"list"},
+			want: []string{"requires 1 argument", "Required argument: <zip-or-dir>", "ccb list ./ccb-backups/", "ccb list --help"},
+		},
+		{
+			args: []string{"verify"},
+			want: []string{"requires 1 argument", "Required argument: <zip>", "ccb verify ./ccb-backups/", "ccb verify --help"},
+		},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			out, err := runCCBAllowError(t, tc.args...)
+			if err == nil {
+				t.Fatal("expected failure")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(out, w) {
+					t.Fatalf("output missing %q:\n%s", w, out)
+				}
+			}
+		})
+	}
+}
+
+func TestCLIListHelpShowsExamples(t *testing.T) {
+	out := runCCB(t, "list", "--help")
+	if !strings.Contains(out, "Examples:") || !strings.Contains(out, "ccb list ./ccb-backups/") {
+		t.Fatalf("list --help missing examples:\n%s", out)
+	}
+}
+
 func descColumns(t *testing.T, out, startHeader, endPrefix string) []int {
 	t.Helper()
 	lines := strings.Split(out, "\n")
@@ -176,6 +211,15 @@ func TestCLICleanDryRun(t *testing.T) {
 
 func runCCB(t *testing.T, args ...string) string {
 	t.Helper()
+	out, err := runCCBAllowError(t, args...)
+	if err != nil {
+		t.Fatalf("ccb %v failed: %v\n%s", args, err, out)
+	}
+	return out
+}
+
+func runCCBAllowError(t *testing.T, args ...string) (string, error) {
+	t.Helper()
 	repoRoot, _ := filepath.Abs("../..")
 	bin := filepath.Join(repoRoot, "bin", "ccb")
 	if _, err := os.Stat(bin); os.IsNotExist(err) {
@@ -184,10 +228,7 @@ func runCCB(t *testing.T, args ...string) string {
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = repoRoot
 	combined, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("ccb %v failed: %v\n%s", args, err, combined)
-	}
-	return string(combined)
+	return string(combined), err
 }
 
 func readVersion(t *testing.T) string {
