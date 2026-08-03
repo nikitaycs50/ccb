@@ -38,8 +38,8 @@ var (
 func main() {
 	root := &cobra.Command{
 		Use:           "ccb",
-		Short:         "Cursor Context Backup — backup and restore Cursor chat history",
-		Long:          "Cursor Context Backup (ccb) — safe backup, restore, and cleanup for Cursor chat history.\n\n" + version.Banner(),
+		Short:         "Cursor Context Backup — backup and restore Cursor context storage",
+		Long:          "Cursor Context Backup (ccb) — safe backup, restore, and cleanup for Cursor composer/agent context stored in SQLite.\n\n" + version.Banner(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -85,7 +85,7 @@ func main() {
 func backupCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "backup",
-		Short: "Create a compressed backup of Cursor chat storage",
+		Short: "Create a compressed backup of Cursor context storage",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			_, err := backup.Run(backup.Options{
 				OutputDir:  outputDir,
@@ -114,7 +114,7 @@ func backupCmd() *cobra.Command {
 func restoreCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "restore <zip-or-dir>",
-		Short: "Restore Cursor chat storage from a backup zip",
+		Short: "Restore Cursor context storage from a backup zip",
 		Long:  "Overwrite live Cursor storage from a backup archive.\n\nArgument: path to a ccb-*.zip file, or a directory (uses the newest ccb-*.zip inside).",
 		Example: strings.TrimSpace(`
 ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
@@ -224,7 +224,7 @@ func aboutCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "about",
 		Short: "Explain what ccb is and how it works",
-		Long:  "Print the tool story: why ccb exists, how Cursor stores chat data, commands, and safety model.",
+		Long:  "Print the tool story: why ccb exists, how Cursor stores context, commands, and safety model.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return about.Run()
 		},

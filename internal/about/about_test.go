@@ -29,6 +29,9 @@ func TestRunContainsStorySections(t *testing.T) {
 	for _, want := range []string{
 		"Critical mental model",
 		"globalStorage/state.vscdb",
+		"What context includes",
+		"What is not included",
+		"context storage",
 		"Safety highlights",
 		"VACUUM INTO",
 		"Non-goals",

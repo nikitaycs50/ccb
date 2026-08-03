@@ -45,11 +45,11 @@ make install
 
 | Path | Contents |
 |------|----------|
-| `globalStorage/state.vscdb` | **All chat content** — `composerData`, `bubbleId`, `checkpointId`, `agentKv:`, etc. |
-| `workspaceStorage/<hash>/state.vscdb` | **Sidebar index** — which chats appear for each project |
+| `globalStorage/state.vscdb` | **Global context store** — `composerData`, `bubbleId`, `checkpointId`, `agentKv:`, etc. |
+| `workspaceStorage/<hash>/state.vscdb` | **Thread index** — which composer threads appear for each project |
 | `workspaceStorage/<hash>/workspace.json` | Maps hash → project folder path |
 
-`ccb` backs up whole SQLite files (not parsed chat content). See [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md).
+`ccb` backs up whole SQLite files (not parsed context). See [SCOPE.md](SCOPE.md) for what is included and [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md) for zip layout.
 
 ## Backup
 
@@ -82,7 +82,7 @@ On **macOS**, after a successful backup `ccb` asks `Reveal backup in Finder? [Y/
 `ccb backup --workspace <path|hash>` archives **that workspace folder only** — not the global DB.
 
 - Use for: pre-delete backups during `clean`, workspace-specific snapshots
-- For full chat migration: run a **default full backup** (no flags) or combine `--global-only` with workspace backups
+- For full **context migration**: run a **default full backup** (no flags) or combine `--global-only` with workspace backups
 
 ### Cron example
 
@@ -161,7 +161,7 @@ ccb restore backup.zip --user-dir /path/to/User  # restore into alternate tree (
 4. **Quit Cursor** on target
 5. `ccb restore migration/ccb-*.zip -y`
 
-Restore is **overwrite-only** in v1 — no merge with existing chats.
+Restore is **overwrite-only** in v1 — no merge with existing context.
 
 ## Clean
 
@@ -183,7 +183,7 @@ ccb clean --older-than 12m --dry-run
 | `--no-backup-first` | off | Skip backup — **requires extra confirmation even with `-y`** |
 | `-o` | `./ccb-backups` | Where pre-delete backups go |
 
-"Last used" = mtime of `state.vscdb` (Cursor rewrites on chat activity).
+"Last used" = mtime of `state.vscdb` (Cursor rewrites on context activity).
 
 When both `--older-than` and `--missing-only` are set, candidates match if **older than threshold OR project folder is missing**.
 
@@ -226,11 +226,11 @@ ccb restore ./ccb-backups/pre-restore-<timestamp>.zip -y
 **Q: What is ccb?**  
 A: Run `ccb about` or `ccb --about` for a full overview (problem, mental model, commands, safety).
 
-**Q: Will my chats appear after restore?**  
-A: Only if you restore **both** global and the relevant workspace DBs. Global has content; workspace has the sidebar index.
+**Q: Will my context appear after restore?**  
+A: Only if you restore **both** global and the relevant workspace DBs. Global has content; workspace has the thread index.
 
-**Q: Can I read/search chats with ccb?**  
-A: No — `ccb` moves bytes, not meaning. Use tools like `cursor-history` for parsing.
+**Q: Can I read/search context with ccb?**  
+A: No — `ccb` moves bytes, not meaning. Use dedicated parsing tools if you need searchable exports.
 
 **Q: Does ccb upload anything?**  
 A: No telemetry. All operations are local.

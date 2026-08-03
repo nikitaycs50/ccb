@@ -1,14 +1,14 @@
 # PRD: Cursor Context Backup (`ccb`) CLI
 
-Reference copy of the product requirements. See [HOW-TO.md](HOW-TO.md) for usage.
+Reference copy of the product requirements. See [HOW-TO.md](HOW-TO.md) for usage and [SCOPE.md](SCOPE.md) for what context means.
 
 ## Problem
 
-Cursor stores chat/agent history locally in undocumented SQLite files (`state.vscdb`), split across global and per-workspace stores. No official export, sync, or backup mechanism.
+Cursor stores composer/agent **context** locally in undocumented SQLite files (`state.vscdb`), split across global and per-workspace stores. No official export, sync, or backup mechanism.
 
 ## Goal
 
-macOS/Linux CLI that backs up and restores Cursor chat-history data (`cursorDiskKV` content) safely, with progress feedback and confirmations, output as compressed zip. Supports pruning stale per-workspace storage.
+macOS/Linux CLI that backs up and restores Cursor **context storage** (`cursorDiskKV` and related SQLite content) safely, with progress feedback and confirmations, output as compressed zip. Supports pruning stale per-workspace storage.
 
 ## Commands
 
@@ -35,4 +35,4 @@ See [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md).
 
 ## Non-goals
 
-Cloud sync, chat parsing/search, editor file history, incremental backup, built-in scheduling.
+Cloud sync, context parsing/search, editor file history, incremental backup, built-in scheduling.

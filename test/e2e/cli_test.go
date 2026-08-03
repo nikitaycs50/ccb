@@ -36,7 +36,7 @@ func TestCLIHelp(t *testing.T) {
 func TestCLIAbout(t *testing.T) {
 	out := runCCB(t, "about")
 	ver := readVersion(t)
-	for _, want := range []string{"Critical mental model", "VACUUM INTO", "NikitaY", ver} {
+	for _, want := range []string{"Critical mental model", "What context includes", "context storage", "VACUUM INTO", "NikitaY", ver} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("about missing %q: %s", want, out)
 		}

@@ -19,7 +19,7 @@ var knownPrefixes = []string{
 }
 
 // Validate opens dbPath read-only and ensures expected Cursor schema is present.
-// Global DBs require ItemTable + cursorDiskKV (with known chat key prefixes when non-empty).
+// Global DBs require ItemTable + cursorDiskKV (with known context key prefixes when non-empty).
 // Workspace DBs require ItemTable only — cursorDiskKV is optional (many idle/old workspaces lack it).
 func Validate(dbPath string, isGlobal bool) error {
 	db, err := sql.Open("sqlite", sqliteuri.OpenPath(dbPath, true))
@@ -57,7 +57,7 @@ func Validate(dbPath string, isGlobal bool) error {
 			}
 		}
 		if !found {
-			return fmt.Errorf("global database has cursorDiskKV rows but none match known chat key prefixes (%s); schema may have changed — refusing to proceed",
+			return fmt.Errorf("global database has cursorDiskKV rows but none match known context key prefixes (%s); schema may have changed — refusing to proceed",
 				strings.Join(knownPrefixes, ", "))
 		}
 		return nil

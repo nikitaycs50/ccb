@@ -1,6 +1,8 @@
 # Archive Format
 
-`ccb` backups are single zip files with this layout:
+`ccb` backups are single zip files containing whole SQLite snapshots of Cursor **context storage**. See [SCOPE.md](SCOPE.md) for what is included.
+
+With this layout:
 
 ```
 ccb-<hostname>-<YYYYMMDD-HHMMSS>.zip

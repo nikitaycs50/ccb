@@ -4,6 +4,12 @@ All notable changes to Cursor Context Backup (`ccb`) are documented here.
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Documentation and CLI copy: reframe from "chat backup" to **Cursor context storage** (conversations, agent state, in-DB artifacts); add [docs/SCOPE.md](docs/SCOPE.md)
+
 ## [1.0.0] — 2026-08-03
 
 ### Added

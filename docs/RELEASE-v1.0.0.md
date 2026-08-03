@@ -6,7 +6,7 @@ Copyright (c) 2026 [NikitaY](https://nikitay.com)
 
 ## Features
 
-- `ccb backup` — SQLite-consistent snapshots (VACUUM INTO) of global + workspace `state.vscdb` files
+- `ccb backup` — SQLite-consistent snapshots (VACUUM INTO) of global + workspace context storage (`state.vscdb`)
 - `ccb restore` — overwrite restore with offered pre-restore safety zip (default Yes) and rollback
 - `ccb list` — manifest inspection without extraction
 - `ccb verify` — zip CRC + SQLite integrity + schema validation
@@ -42,3 +42,4 @@ First release — no migration needed.
 - [HOW-TO.md](HOW-TO.md)
 - [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md)
 - [SAFETY.md](SAFETY.md)
+- [SCOPE.md](SCOPE.md)

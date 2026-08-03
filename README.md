@@ -1,15 +1,23 @@
 # Cursor Context Backup (`ccb`)
 
-**Scriptable backup, restore, and cleanup for Cursor chat history** on macOS and Linux.
+**Scriptable backup, restore, and cleanup for Cursor context storage** on macOS and Linux.
 
-Cursor stores chat/agent history in local SQLite databases (`state.vscdb`) with no official export. `ccb` creates consistent snapshots (even while Cursor is running), packages them as verified zip archives, and supports safe restore with automatic rollback.
+Cursor persists composer/agent **context** (conversations, agent state, checkpoints, in-database artifacts) in local SQLite files (`state.vscdb`) with no official export. `ccb` creates consistent snapshots (even while Cursor is running), packages them as verified zip archives, and supports safe restore with automatic rollback. It does **not** back up your project source code or editor settings.
+
+## What is backed up
+
+- **Context storage** in `globalStorage/state.vscdb` and `workspaceStorage/<hash>/state.vscdb` (whole-file SQLite snapshots)
+- Conversations, agent state, checkpoints, and artifacts **stored inside those databases**
+- Per-project thread index + `workspace.json` mapping
+
+See **[docs/SCOPE.md](docs/SCOPE.md)** for included / not-included details (attachments, project files, etc.).
 
 ## Critical mental model
 
 | Store | Location | What it holds |
 |-------|----------|---------------|
-| **Global** | `globalStorage/state.vscdb` | Almost all chat content (`composerData`, `bubbleId`, `checkpointId`, …) — often multi-GB |
-| **Workspace** | `workspaceStorage/<hash>/state.vscdb` | Sidebar index (`composer.composerData`) — chats won't appear without matching workspace DB |
+| **Global** | `globalStorage/state.vscdb` | Almost all **context** (`composerData`, `bubbleId`, `checkpointId`, `agentKv`, …) — often multi-GB |
+| **Workspace** | `workspaceStorage/<hash>/state.vscdb` | Per-project **thread index** — context won't appear in UI without matching workspace DB |
 
 **Both** are needed for a usable restore. A full default backup includes global + all workspaces.
 
@@ -62,17 +70,18 @@ Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected whe
 ## Safety highlights
 
 - SQLite **online backup** (`VACUUM INTO`) — not raw file copy — safe under WAL
-- **Schema fail-loud** — global must look like Cursor chat storage; incomplete workspaces are skipped with a warning
+- **Schema fail-loud** — global must look like Cursor context storage; incomplete workspaces are skipped with a warning
 - **Pre-restore safety zip** — offered on restore (default Yes); skip only after extra confirm
 - **Rollback** on integrity failure during restore
 - **`clean` never touches global storage**; `--backup-first` is on by default
 
 ## `--workspace` semantics
 
-`ccb backup --workspace <path|hash>` archives **that workspace folder only** (no global). Use for pruning backups or workspace-specific snapshots. For full chat migration you need a default full backup or `--global-only` plus workspace backups.
+`ccb backup --workspace <path|hash>` archives **that workspace folder only** (no global). Use for pruning backups or workspace-specific snapshots. For full **context migration** you need a default full backup or `--global-only` plus workspace backups.
 
 ## Documentation
 
+- [SCOPE.md](docs/SCOPE.md) — what context means; included / not included
 - [HOW-TO.md](docs/HOW-TO.md) — installation and usage guide
 - [ARCHIVE-FORMAT.md](docs/ARCHIVE-FORMAT.md) — zip layout and manifest schema
 - [SAFETY.md](docs/SAFETY.md) — WAL, rollback, threat model
@@ -85,7 +94,7 @@ Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected whe
 
 ## Non-goals (v1)
 
-No cloud sync, no chat parsing/search, no Windows, no merge-restore, no incremental backups.
+No cloud sync, no context parsing/search, no Windows, no merge-restore, no incremental backups.
 
 ## Testing
 

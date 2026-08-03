@@ -1,6 +1,6 @@
 # Safety Model
 
-`ccb` operates on your only copy of Cursor chat history. This document explains safeguards.
+`ccb` operates on your only copy of Cursor **context storage**. This document explains safeguards.
 
 ## WAL and consistent copies
 
@@ -24,7 +24,7 @@ Cursor uses SQLite **WAL mode** (`state.vscdb-wal`, `state.vscdb-shm`). A naive 
 
 Before writing any backup, `ccb` validates:
 
-- **Global:** `ItemTable` + `cursorDiskKV` with `key`/`value` columns; when non-empty, at least one known chat key prefix
+- **Global:** `ItemTable` + `cursorDiskKV` with `key`/`value` columns; when non-empty, at least one known context key prefix
 - **Workspace:** `ItemTable` only — `cursorDiskKV` is optional (many old/idle workspaces never created it)
 
 If **global** validation fails: clear error, non-zero exit, nothing written.
@@ -65,11 +65,11 @@ Use `--dry-run` to preview without writing.
 
 ## Privacy
 
-Backup zips contain **full chat content** as opaque SQLite BLOBs. Treat archives like sensitive credentials:
+Backup zips contain **full context data** as opaque SQLite BLOBs. Treat archives like sensitive credentials:
 
 - Encrypt at rest if storing off-machine
 - Do not commit to git or share casually
-- `ccb` does not redact secrets from chat history
+- `ccb` does not redact secrets from stored context
 
 ## Manual recovery
 

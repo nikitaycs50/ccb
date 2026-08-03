@@ -104,7 +104,7 @@ func run(opts Options, skipSafety bool) error {
 	if !skipSafety {
 		fmt.Fprintln(os.Stderr)
 		fmt.Fprintln(os.Stderr, ui.Title("Phase 1/3 — Safety backup"))
-		fmt.Fprintln(os.Stderr, ui.Hint("Restore overwrites live chat data. A safety backup lets you undo a bad restore."))
+		fmt.Fprintln(os.Stderr, ui.Hint("Restore overwrites live context data. A safety backup lets you undo a bad restore."))
 
 		doBackup, err := prompt.ConfirmDefaultYes("Create a safety backup of your current Cursor data first?", opts.Yes)
 		if err != nil {

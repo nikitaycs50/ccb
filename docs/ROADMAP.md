@@ -59,7 +59,7 @@ Bugfixes and improvements based on initial tool publication.
 
 ## Non-goals
 
-Same as [README](../README.md#non-goals-v1): no Windows/npm, no cloud sync, no chat parsing/search, no merge-restore, no incremental backups in v1.
+Same as [README](../README.md#non-goals-v1): no Windows/npm, no cloud sync, no context parsing/search, no merge-restore, no incremental backups in v1.
 
 ---
 
