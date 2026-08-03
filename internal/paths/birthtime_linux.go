@@ -4,17 +4,10 @@ package paths
 
 import (
 	"os"
-	"syscall"
 	"time"
 )
 
 func birthTime(info os.FileInfo) time.Time {
-	st, ok := info.Sys().(*syscall.Stat_t)
-	if !ok {
-		return time.Time{}
-	}
-	if st.Birthtim.Sec != 0 || st.Birthtim.Nsec != 0 {
-		return time.Unix(st.Birthtim.Sec, st.Birthtim.Nsec)
-	}
+	// Linux stat(2) does not expose birth time via Stat_t; DirCreatedTime falls back to ModTime.
 	return time.Time{}
 }

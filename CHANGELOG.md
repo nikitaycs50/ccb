@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-08-03
+
+### Fixed
+
+- Linux CI/build: `birthtime_linux.go` no longer references non-existent `Stat_t.Birthtim`; `DirCreatedTime` falls back to modification time as intended
+
 ## [1.1.0] — 2026-08-03
 
 ### Added
@@ -31,5 +37,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 - Phased restore prompts (safety backup, extract/verify, overwrite confirm)
 - macOS + Linux; incomplete workspace DBs skipped with a warning on full backup
 
+[1.1.1]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.1
 [1.1.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.0
 [1.0.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.0.0

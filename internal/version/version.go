@@ -2,7 +2,7 @@ package version
 
 // Version is the release version. Canonical source: ../../VERSION (repo root).
 // Updated by scripts/bump-version.sh; overridden at link time via -ldflags in Makefile.
-var Version = "1.1.0"
+var Version = "1.1.1"
 
 const (
 	Author    = "NikitaY"
