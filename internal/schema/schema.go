@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/nikitay/ccb/internal/sqliteuri"
+	"github.com/nikitaycs50/ccb/internal/sqliteuri"
 	_ "modernc.org/sqlite"
 )
 

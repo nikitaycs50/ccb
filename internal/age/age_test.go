@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nikitay/ccb/internal/age"
+	"github.com/nikitaycs50/ccb/internal/age"
 )
 
 func TestParseOlderThan(t *testing.T) {

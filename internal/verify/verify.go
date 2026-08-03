@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nikitay/ccb/internal/archive"
-	"github.com/nikitay/ccb/internal/schema"
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/archive"
+	"github.com/nikitaycs50/ccb/internal/schema"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 // Run validates zip integrity and all contained databases.

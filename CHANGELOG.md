@@ -15,4 +15,4 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 - Phased restore prompts (safety backup, extract/verify, overwrite confirm)
 - macOS + Linux; incomplete workspace DBs skipped with a warning on full backup
 
-[1.0.0]: https://github.com/nikitay/ccb/releases/tag/v1.0.0
+[1.0.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.0.0

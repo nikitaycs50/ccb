@@ -3,7 +3,7 @@ package prompt_test
 import (
 	"testing"
 
-	"github.com/nikitay/ccb/internal/prompt"
+	"github.com/nikitaycs50/ccb/internal/prompt"
 )
 
 func TestSuffixPath(t *testing.T) {

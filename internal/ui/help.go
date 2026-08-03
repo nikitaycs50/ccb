@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/version"
 	"github.com/spf13/cobra"
 )
 

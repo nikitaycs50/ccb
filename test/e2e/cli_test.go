@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/testdb"
 )
 
 func TestCLIVersion(t *testing.T) {

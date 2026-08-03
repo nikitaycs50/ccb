@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/ui"
 	"golang.org/x/term"
 )
 

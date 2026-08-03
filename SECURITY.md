@@ -16,7 +16,7 @@
 
 If you discover a security vulnerability or data-loss bug:
 
-1. Open a [GitHub Issue](https://github.com/nikitay/ccb/issues) with reproduction steps, or
+1. Open a [GitHub Issue](https://github.com/nikitaycs50/ccb/issues) with reproduction steps, or
 2. Contact the maintainer via [nikitay.com](https://nikitay.com)
 
 Please avoid posting backup zips or chat excerpts in public issues.

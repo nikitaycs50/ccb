@@ -16,7 +16,7 @@ Complete installation and usage guide for macOS and Linux.
 
 ```bash
 # Example: macOS Apple Silicon
-curl -LO https://github.com/nikitay/ccb/releases/download/v1.0.0/ccb-darwin-arm64
+curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.0.0/ccb-darwin-arm64
 chmod +x ccb-darwin-arm64
 sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
 
@@ -27,7 +27,7 @@ ccb version
 ### From source
 
 ```bash
-git clone https://github.com/nikitay/ccb.git
+git clone https://github.com/nikitaycs50/ccb.git
 cd ccb
 make build
 ./bin/ccb --help

@@ -3,9 +3,9 @@ package verify_test
 import (
 	"testing"
 
-	"github.com/nikitay/ccb/internal/backup"
-	"github.com/nikitay/ccb/internal/testdb"
-	"github.com/nikitay/ccb/internal/verify"
+	"github.com/nikitaycs50/ccb/internal/backup"
+	"github.com/nikitaycs50/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/verify"
 )
 
 func TestVerifyBackup(t *testing.T) {

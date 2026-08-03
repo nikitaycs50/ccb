@@ -8,7 +8,7 @@ import (
 	"runtime"
 
 	"github.com/mattn/go-isatty"
-	"github.com/nikitay/ccb/internal/prompt"
+	"github.com/nikitaycs50/ccb/internal/prompt"
 )
 
 // Supported reports whether the OS can reveal files in a graphical file manager.

@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/reveal"
+	"github.com/nikitaycs50/ccb/internal/reveal"
 )
 
 func TestSupportedOnlyDarwin(t *testing.T) {

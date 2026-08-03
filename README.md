@@ -18,7 +18,7 @@ Cursor stores chat/agent history in local SQLite databases (`state.vscdb`) with 
 Requires Go 1.22+ on macOS or Linux.
 
 ```bash
-git clone https://github.com/nikitay/ccb.git
+git clone https://github.com/nikitaycs50/ccb.git
 cd ccb
 make build
 ./bin/ccb version

@@ -8,15 +8,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nikitay/ccb/internal/archive"
-	"github.com/nikitay/ccb/internal/backup"
-	"github.com/nikitay/ccb/internal/detect"
-	"github.com/nikitay/ccb/internal/logx"
-	"github.com/nikitay/ccb/internal/paths"
-	"github.com/nikitay/ccb/internal/progress"
-	"github.com/nikitay/ccb/internal/prompt"
-	"github.com/nikitay/ccb/internal/schema"
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/archive"
+	"github.com/nikitaycs50/ccb/internal/backup"
+	"github.com/nikitaycs50/ccb/internal/detect"
+	"github.com/nikitaycs50/ccb/internal/logx"
+	"github.com/nikitaycs50/ccb/internal/paths"
+	"github.com/nikitaycs50/ccb/internal/progress"
+	"github.com/nikitaycs50/ccb/internal/prompt"
+	"github.com/nikitaycs50/ccb/internal/schema"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 // Options configures restore.

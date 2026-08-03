@@ -3,7 +3,7 @@ package progress_test
 import (
 	"testing"
 
-	"github.com/nikitay/ccb/internal/progress"
+	"github.com/nikitaycs50/ccb/internal/progress"
 )
 
 func TestTrackerAdvances(t *testing.T) {

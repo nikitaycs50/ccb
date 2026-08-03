@@ -7,8 +7,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/nikitay/ccb/internal/archive"
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/archive"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 // Run lists manifest contents of zip or directory of zips.

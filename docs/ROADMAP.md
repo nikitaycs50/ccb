@@ -42,7 +42,7 @@ Bugfixes and improvements based on initial tool publication.
 
 ### Distribution
 
-- Homebrew tap (`nikitay/homebrew-tap`) + GitHub Releases with prebuilt binaries and SHA256SUMS
+- Homebrew tap (`nikitaycs50/homebrew-tap`) + GitHub Releases with prebuilt binaries and SHA256SUMS
 - `release.yml` CI on tag push (`make cross`, attach assets)
 
 ### CLI ergonomics

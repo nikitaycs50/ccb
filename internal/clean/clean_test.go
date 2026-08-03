@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nikitay/ccb/internal/clean"
-	"github.com/nikitay/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/clean"
+	"github.com/nikitaycs50/ccb/internal/testdb"
 )
 
 func TestCleanDryRun(t *testing.T) {

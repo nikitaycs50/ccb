@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nikitay/ccb/internal/schema"
-	"github.com/nikitay/ccb/internal/sqliteuri"
+	"github.com/nikitaycs50/ccb/internal/schema"
+	"github.com/nikitaycs50/ccb/internal/sqliteuri"
 	_ "modernc.org/sqlite"
 )
 

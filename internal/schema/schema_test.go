@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/schema"
-	"github.com/nikitay/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/schema"
+	"github.com/nikitaycs50/ccb/internal/testdb"
 )
 
 func TestValidateGlobal(t *testing.T) {

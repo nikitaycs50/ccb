@@ -1,4 +1,4 @@
-module github.com/nikitay/ccb
+module github.com/nikitaycs50/ccb
 
 go 1.22
 

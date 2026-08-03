@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nikitay/ccb/internal/ui"
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/version"
 )
 
 // Run prints the tool story: problem, mental model, commands, safety, and docs pointers.

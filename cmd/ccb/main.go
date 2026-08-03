@@ -5,14 +5,14 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nikitay/ccb/internal/about"
-	"github.com/nikitay/ccb/internal/backup"
-	"github.com/nikitay/ccb/internal/clean"
-	"github.com/nikitay/ccb/internal/listcmd"
-	"github.com/nikitay/ccb/internal/restore"
-	"github.com/nikitay/ccb/internal/ui"
-	"github.com/nikitay/ccb/internal/verify"
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/about"
+	"github.com/nikitaycs50/ccb/internal/backup"
+	"github.com/nikitaycs50/ccb/internal/clean"
+	"github.com/nikitaycs50/ccb/internal/listcmd"
+	"github.com/nikitaycs50/ccb/internal/restore"
+	"github.com/nikitaycs50/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/verify"
+	"github.com/nikitaycs50/ccb/internal/version"
 	"github.com/spf13/cobra"
 )
 

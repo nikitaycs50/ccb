@@ -5,12 +5,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/nikitay/ccb/internal/age"
-	"github.com/nikitay/ccb/internal/backup"
-	"github.com/nikitay/ccb/internal/logx"
-	"github.com/nikitay/ccb/internal/paths"
-	"github.com/nikitay/ccb/internal/prompt"
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/age"
+	"github.com/nikitaycs50/ccb/internal/backup"
+	"github.com/nikitaycs50/ccb/internal/logx"
+	"github.com/nikitaycs50/ccb/internal/paths"
+	"github.com/nikitaycs50/ccb/internal/prompt"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 // Options configures clean.

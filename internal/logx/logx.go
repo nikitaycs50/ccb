@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 var (

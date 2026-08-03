@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitaycs50/ccb/internal/ui"
 )
 
 // Confirm asks Y/n unless yes is true (default no).

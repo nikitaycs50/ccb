@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/version"
 )
 
 func TestBanner(t *testing.T) {

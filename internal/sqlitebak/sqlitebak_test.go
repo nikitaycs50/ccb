@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/schema"
-	"github.com/nikitay/ccb/internal/sqlitebak"
-	"github.com/nikitay/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/schema"
+	"github.com/nikitaycs50/ccb/internal/sqlitebak"
+	"github.com/nikitaycs50/ccb/internal/testdb"
 )
 
 func TestSnapshotAndHash(t *testing.T) {

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nikitay/ccb/internal/detect"
-	"github.com/nikitay/ccb/internal/sqlitebak"
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/detect"
+	"github.com/nikitaycs50/ccb/internal/sqlitebak"
+	"github.com/nikitaycs50/ccb/internal/version"
 )
 
 const ManifestName = "manifest.json"

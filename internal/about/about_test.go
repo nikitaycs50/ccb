@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/about"
-	"github.com/nikitay/ccb/internal/version"
+	"github.com/nikitaycs50/ccb/internal/about"
+	"github.com/nikitaycs50/ccb/internal/version"
 )
 
 func TestRunContainsStorySections(t *testing.T) {

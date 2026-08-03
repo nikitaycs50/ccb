@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nikitay/ccb/internal/paths"
-	"github.com/nikitay/ccb/internal/testdb"
+	"github.com/nikitaycs50/ccb/internal/paths"
+	"github.com/nikitaycs50/ccb/internal/testdb"
 )
 
 func TestDiscover(t *testing.T) {
