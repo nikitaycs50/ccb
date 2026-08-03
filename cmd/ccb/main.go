@@ -1,0 +1,210 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/nikitay/ccb/internal/about"
+	"github.com/nikitay/ccb/internal/backup"
+	"github.com/nikitay/ccb/internal/clean"
+	"github.com/nikitay/ccb/internal/listcmd"
+	"github.com/nikitay/ccb/internal/restore"
+	"github.com/nikitay/ccb/internal/ui"
+	"github.com/nikitay/ccb/internal/verify"
+	"github.com/nikitay/ccb/internal/version"
+	"github.com/spf13/cobra"
+)
+
+var (
+	outputDir     string
+	userDir       string
+	workspace     string
+	globalOnly    bool
+	yes           bool
+	dryRun        bool
+	verbose       bool
+	noColor       bool
+	noAutoClose   bool
+	olderThan     string
+	missingOnly   bool
+	backupFirst   = true
+	noBackupFirst bool
+	showAbout     bool
+)
+
+func main() {
+	root := &cobra.Command{
+		Use:           "ccb",
+		Short:         "Cursor Context Backup — backup and restore Cursor chat history",
+		Long:          "Cursor Context Backup (ccb) — safe backup, restore, and cleanup for Cursor chat history.\n\n" + version.Banner(),
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if showAbout {
+				return about.Run()
+			}
+			return cmd.Help()
+		},
+	}
+
+	root.Flags().BoolVar(&showAbout, "about", false, "explain what ccb is and how it works")
+
+	root.PersistentFlags().BoolVarP(&verbose, "verbose", "v", false, "verbose output")
+	root.PersistentFlags().StringVarP(&outputDir, "output", "o", "./ccb-backups", "output directory for backups")
+	root.PersistentFlags().BoolVar(&noColor, "no-color", false, "disable colored output")
+
+	root.PersistentPreRun = func(cmd *cobra.Command, args []string) {
+		if noColor {
+			ui.Disable()
+		} else {
+			ui.Refresh()
+		}
+	}
+
+	root.AddCommand(
+		backupCmd(),
+		restoreCmd(),
+		listCmd(),
+		verifyCmd(),
+		cleanCmd(),
+		aboutCmd(),
+		versionCmd(),
+	)
+
+	ui.SetupCobra(root)
+
+	if err := root.Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, ui.ErrorMsg(err.Error()))
+		os.Exit(1)
+	}
+}
+
+func backupCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "backup",
+		Short: "Create a compressed backup of Cursor chat storage",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			_, err := backup.Run(backup.Options{
+				OutputDir:  outputDir,
+				UserDir:    userDir,
+				Workspace:  workspace,
+				GlobalOnly: globalOnly,
+				Yes:        yes,
+				DryRun:     dryRun,
+				Verbose:    verbose,
+			})
+			return err
+		},
+	}
+	cmd.Flags().StringVar(&userDir, "user-dir", "", "override Cursor User directory")
+	cmd.Flags().StringVarP(&workspace, "workspace", "w", "", "limit to one workspace (hash or project path)")
+	cmd.Flags().BoolVar(&globalOnly, "global-only", false, "backup global storage only")
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompts")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show plan without writing")
+	return cmd
+}
+
+func restoreCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "restore <zip>",
+		Short: "Restore Cursor chat storage from a backup zip",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return restore.Run(restore.Options{
+				ZipPath:     args[0],
+				OutputDir:   outputDir,
+				UserDir:     userDir,
+				GlobalOnly:  globalOnly,
+				Workspace:   workspace,
+				Yes:         yes,
+				DryRun:      dryRun,
+				NoAutoClose: noAutoClose,
+				Verbose:     verbose,
+			})
+		},
+	}
+	cmd.Flags().StringVar(&userDir, "user-dir", "", "override Cursor User directory to restore into")
+	cmd.Flags().StringVarP(&workspace, "workspace", "w", "", "restore one workspace only")
+	cmd.Flags().BoolVar(&globalOnly, "global-only", false, "restore global storage only")
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompts")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show plan without writing")
+	cmd.Flags().BoolVar(&noAutoClose, "no-auto-close", false, "do not offer to quit Cursor")
+	return cmd
+}
+
+func listCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "list <zip-or-dir>",
+		Short: "List backup archive contents",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return listcmd.Run(args[0])
+		},
+	}
+}
+
+func verifyCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "verify <zip>",
+		Short: "Verify backup zip integrity and database health",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return verify.Run(args[0])
+		},
+	}
+}
+
+func cleanCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "clean",
+		Short: "Remove stale workspace storage (never touches global)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			_, err := clean.Run(clean.Options{
+				UserDir:     userDir,
+				OutputDir:   outputDir,
+				OlderThan:   olderThan,
+				MissingOnly: missingOnly,
+				BackupFirst: backupFirst,
+				Yes:         yes,
+				DryRun:      dryRun,
+				Verbose:     verbose,
+			})
+			return err
+		},
+	}
+	cmd.Flags().StringVar(&userDir, "user-dir", "", "override Cursor User directory")
+	cmd.Flags().StringVar(&olderThan, "older-than", "", "age threshold: 3m, 6m, 12m, or Nd (required)")
+	cmd.Flags().BoolVar(&missingOnly, "missing-only", false, "include workspaces whose project folder no longer exists")
+	cmd.Flags().BoolVar(&backupFirst, "backup-first", true, "backup each candidate before deleting")
+	cmd.Flags().BoolVar(&noBackupFirst, "no-backup-first", false, "disable backup-first (requires extra confirmation)")
+	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompts")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "list candidates only")
+	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
+		if noBackupFirst {
+			backupFirst = false
+		}
+		return nil
+	}
+	return cmd
+}
+
+func aboutCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "about",
+		Short: "Explain what ccb is and how it works",
+		Long:  "Print the tool story: why ccb exists, how Cursor stores chat data, commands, and safety model.",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return about.Run()
+		},
+	}
+}
+
+func versionCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print version and copyright",
+		Run: func(cmd *cobra.Command, args []string) {
+			ui.PrintVersion("ccb", version.Version, version.Banner())
+		},
+	}
+}

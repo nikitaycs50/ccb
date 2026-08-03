@@ -1,0 +1,42 @@
+package about_test
+
+import (
+	"bytes"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/nikitay/ccb/internal/about"
+	"github.com/nikitay/ccb/internal/version"
+)
+
+func TestRunContainsStorySections(t *testing.T) {
+	old := os.Stdout
+	r, w, _ := os.Pipe()
+	os.Stdout = w
+
+	err := about.Run()
+	w.Close()
+	os.Stdout = old
+
+	var buf bytes.Buffer
+	buf.ReadFrom(r)
+	out := buf.String()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"Critical mental model",
+		"globalStorage/state.vscdb",
+		"Safety highlights",
+		"VACUUM INTO",
+		"Non-goals",
+		"NikitaY",
+		version.Version,
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("about output missing %q", want)
+		}
+	}
+}

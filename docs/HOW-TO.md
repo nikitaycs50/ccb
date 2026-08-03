@@ -1,0 +1,235 @@
+# HOW-TO: Cursor Context Backup (`ccb`)
+
+Complete installation and usage guide for macOS and Linux.
+
+> **ccb** — Copyright (c) 2026 [NikitaY](https://nikitay.com)
+
+## Requirements
+
+- **macOS** or **Linux** (Windows not supported in v1)
+- **Disk space**: at least 2× the size of your global `state.vscdb` (often 1–10+ GB)
+- **Build from source**: Go 1.22+
+
+## Installation
+
+### Prebuilt binary (GitHub Releases)
+
+```bash
+# Example: macOS Apple Silicon
+curl -LO https://github.com/nikitay/ccb/releases/download/v1.0.0/ccb-darwin-arm64
+chmod +x ccb-darwin-arm64
+sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
+
+ccb version
+# 1.0.0
+```
+
+### From source
+
+```bash
+git clone https://github.com/nikitay/ccb.git
+cd ccb
+make build
+./bin/ccb --help
+
+# Optional: install to GOPATH/bin
+make install
+```
+
+## Where Cursor stores data
+
+| OS | Cursor `User` directory |
+|----|-------------------------|
+| macOS | `~/Library/Application Support/Cursor/User` |
+| Linux | `~/.config/Cursor/User` |
+
+| Path | Contents |
+|------|----------|
+| `globalStorage/state.vscdb` | **All chat content** — `composerData`, `bubbleId`, `checkpointId`, `agentKv:`, etc. |
+| `workspaceStorage/<hash>/state.vscdb` | **Sidebar index** — which chats appear for each project |
+| `workspaceStorage/<hash>/workspace.json` | Maps hash → project folder path |
+
+`ccb` backs up whole SQLite files (not parsed chat content). See [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md).
+
+## Backup
+
+### Full backup (recommended)
+
+Includes global + all workspace stores:
+
+```bash
+ccb backup
+# Writes: ./ccb-backups/ccb-<hostname>-<YYYYMMDD-HHMMSS>.zip
+```
+
+### Options
+
+```bash
+ccb backup -o ~/Backups/cursor          # custom output directory
+ccb backup --global-only                # global DB only
+ccb backup -w /path/to/my/project       # one workspace only (NO global)
+ccb backup --dry-run                    # show plan, no write
+ccb backup -y                           # skip confirmation (auto-suffix if zip exists)
+ccb backup -v                           # verbose + log file in output dir
+```
+
+### `--workspace` semantics (important)
+
+`ccb backup --workspace <path|hash>` archives **that workspace folder only** — not the global DB.
+
+- Use for: pre-delete backups during `clean`, workspace-specific snapshots
+- For full chat migration: run a **default full backup** (no flags) or combine `--global-only` with workspace backups
+
+### Cron example
+
+```cron
+# Weekly backup, Sundays 3am
+0 3 * * 0 /usr/local/bin/ccb backup -y -o /Users/me/Backups/cursor >> /Users/me/Backups/cursor/cron.log 2>&1
+```
+
+### Expected output
+
+```
+Backup plan:
+  databases: 98
+  approx size: 7.1 GB
+  destination: ./ccb-backups/ccb-myhost-20260803-142200.zip
+Proceed with backup? [y/N]: y
+[1/98] global state.vscdb
+snapshot global 6.9 GB / 6.9 GB (100%) 45.2 MB/s
+...
+Backup complete
+  files: 98
+  size: ~7.1 GB
+  zip: ./ccb-backups/ccb-myhost-20260803-142200.zip
+  sha256: abc123...
+```
+
+## List and verify
+
+Audit backups before restoring:
+
+```bash
+# Single archive
+ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip
+
+# All archives in a directory
+ccb list ./ccb-backups/
+
+# Deep validation (zip CRC + SQLite integrity + schema)
+ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip
+```
+
+## Restore
+
+**Destructive** — overwrites live Cursor storage.
+
+```bash
+ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
+```
+
+### Workflow
+
+1. Shows restore plan (archive, target paths, overwrite list)
+2. Detects if Cursor is running → offers to quit
+3. **Offers a safety backup** of current live data (recommended, default Yes) → `pre-restore-<timestamp>.zip`
+4. Extracts & verifies each DB with a full-width progress bar
+5. Confirms again before overwriting live files
+6. Writes with progress; on failure → rolls back from the safety zip
+7. Prints how to undo (`ccb restore <safety-zip>`)
+
+### Options
+
+```bash
+ccb restore backup.zip --global-only           # global only
+ccb restore backup.zip -w abc123def...         # one workspace
+ccb restore backup.zip -y                      # skip confirmation
+ccb restore backup.zip --dry-run                 # plan only
+ccb restore backup.zip --no-auto-close           # don't offer to quit Cursor
+ccb restore backup.zip --user-dir /path/to/User  # restore into alternate tree (testing)
+```
+
+### Migration between machines
+
+1. On source: `ccb backup -y -o ~/migration`
+2. Copy zip to target machine
+3. On target: `ccb verify migration/ccb-*.zip`
+4. **Quit Cursor** on target
+5. `ccb restore migration/ccb-*.zip -y`
+
+Restore is **overwrite-only** in v1 — no merge with existing chats.
+
+## Clean
+
+Removes stale `workspaceStorage/<hash>/` folders. **Never touches global storage.**
+
+```bash
+ccb clean --older-than 6m
+ccb clean --older-than 180d --missing-only
+ccb clean --older-than 12m --dry-run
+```
+
+### Flags
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--older-than` | required | `3m`, `6m`, `12m`, or `Nd` (e.g. `180d`) |
+| `--missing-only` | off | Include workspaces whose project folder no longer exists |
+| `--backup-first` | **on** | Backup each candidate before delete |
+| `--no-backup-first` | off | Skip backup — **requires extra confirmation even with `-y`** |
+| `-o` | `./ccb-backups` | Where pre-delete backups go |
+
+"Last used" = mtime of `state.vscdb` (Cursor rewrites on chat activity).
+
+When both `--older-than` and `--missing-only` are set, candidates match if **older than threshold OR project folder is missing**.
+
+## Troubleshooting
+
+### Cursor is running
+
+Backup: warns and uses SQLite online backup (safe but closing Cursor is recommended).
+
+Restore: offers to quit Cursor. If declined, warns that files may be re-locked immediately after restore.
+
+### Schema fail-loud error
+
+```
+required table "cursorDiskKV" missing — unexpected Cursor schema
+```
+
+On **global** storage this means Cursor’s format may have changed — do not force backup; check for a newer `ccb`.
+
+On **workspaces**, missing `cursorDiskKV` is normal for old/idle projects. Current `ccb` accepts those workspaces (ItemTable-only) and skips only truly broken ones with a warning during full backup.
+
+### Disk full
+
+Global DB can exceed 1 GB. Ensure ~2× free space in output directory.
+
+### Permission errors
+
+Ensure read access to Cursor User dir and write access to output directory.
+
+### Restore rollback
+
+If restore fails mid-way, `ccb` attempts rollback from `pre-restore-*.zip`. If rollback also fails, manually restore:
+
+```bash
+ccb restore ./ccb-backups/pre-restore-<timestamp>.zip -y
+```
+
+## FAQ
+
+**Q: What is ccb?**  
+A: Run `ccb about` or `ccb --about` for a full overview (problem, mental model, commands, safety).
+
+**Q: Will my chats appear after restore?**  
+A: Only if you restore **both** global and the relevant workspace DBs. Global has content; workspace has the sidebar index.
+
+**Q: Can I read/search chats with ccb?**  
+A: No — `ccb` moves bytes, not meaning. Use tools like `cursor-history` for parsing.
+
+**Q: Does ccb upload anything?**  
+A: No telemetry. All operations are local.
+
+**Q: What about Windows?**  
+A: Out of scope for v1. Path detection and testing needed first.

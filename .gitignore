@@ -1,0 +1,14 @@
+# Build artifacts
+/bin/
+/dist/
+*.zip
+*.log
+.DS_Store
+ccb-backups/
+*.test
+coverage.out
+
+# IDEs
+.cursor/
+.vscode/
+.idea/
