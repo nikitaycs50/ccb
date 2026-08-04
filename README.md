@@ -23,7 +23,30 @@ See **[docs/SCOPE.md](docs/SCOPE.md)** for included / not-included details (atta
 
 **Both** are needed for a usable restore. A full default backup includes global + all workspaces.
 
-## Install from source
+## Install
+
+### Homebrew (recommended)
+
+```bash
+brew install nikitaycs50/tap/ccb
+ccb version
+```
+
+Works on macOS and [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux).
+
+### Prebuilt binary (GitHub Releases)
+
+```bash
+# macOS Apple Silicon — adjust version/arch as needed
+curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.2/ccb-darwin-arm64
+chmod +x ccb-darwin-arm64
+sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
+ccb version
+```
+
+Other assets: `ccb-darwin-amd64`, `ccb-linux-arm64`, `ccb-linux-amd64`, plus `SHA256SUMS`.
+
+### From source
 
 Requires Go 1.22+ on macOS or Linux.
 
@@ -36,23 +59,25 @@ make build
 
 Optional: `make install` puts `ccb` in your `GOPATH/bin`.
 
-See **[docs/HOW-TO.md](docs/HOW-TO.md)** for prebuilt binaries (when available), cron, restore workflow, and troubleshooting.
+See **[docs/HOW-TO.md](docs/HOW-TO.md)** for cron, restore workflow, and troubleshooting.
 
 ## Quick start
 
+After install (`brew install nikitaycs50/tap/ccb`, or `./bin/ccb` from a source build):
+
 ```bash
 # Full backup (recommended before OS migration or Cursor reset)
-./bin/ccb backup
+ccb backup
 
 # Audit a backup
-./bin/ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip
-./bin/ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip
 
 # Restore (offers pre-restore safety zip; default Yes)
-./bin/ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
+ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
 
 # Browse live workspace storage (interactive TUI)
-./bin/ccb browse
+ccb browse
 ```
 
 ## Commands

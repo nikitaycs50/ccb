@@ -24,8 +24,9 @@ _(Nothing queued — see [CHANGELOG](../CHANGELOG.md) v1.1.0 for the interactive
 
 ### Distribution
 
-- Homebrew tap (`nikitaycs50/homebrew-tap`) + GitHub Releases with prebuilt binaries and SHA256SUMS
-- `release.yml` CI on tag push (`make cross`, attach assets)
+- Submit to homebrew-core (after tap usage / popularity)
+- macOS code signing / notarization if Gatekeeper blocks unsigned binaries
+- npm / Bun wrapper (deferred; Go CLI stays primary)
 
 ### CLI ergonomics
 

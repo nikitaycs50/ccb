@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+## [1.1.2] — 2026-08-04
+
+Packaging release — `ccb` is ready for Homebrew distribution via `nikitaycs50/homebrew-tap`.
+
+### Added
+
+- GitHub Release workflow (`.github/workflows/release.yml`): tag `v*` → `make cross`, `SHA256SUMS`, attach darwin/linux amd64+arm64 binaries
+- Makefile helpers: `make checksums`, `make release-dry`
+- Homebrew formula draft (`packaging/homebrew/ccb.rb`) + `scripts/print-brew-formula.sh` for regenerating sha256s after each release
+
+### Changed
+
+- Install docs lead with Homebrew: `brew install nikitaycs50/tap/ccb` ([README](README.md), [HOW-TO](docs/HOW-TO.md)); release checklist covers tap updates ([VERSIONING](docs/VERSIONING.md))
+
 ## [1.1.1] — 2026-08-03
 
 ### Fixed
@@ -37,6 +51,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 - Phased restore prompts (safety backup, extract/verify, overwrite confirm)
 - macOS + Linux; incomplete workspace DBs skipped with a warning on full backup
 
+[1.1.2]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.2
 [1.1.1]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.1
 [1.1.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.0
 [1.0.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.0.0

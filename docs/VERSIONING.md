@@ -67,13 +67,47 @@ git commit -m "chore: bump version to $(cat VERSION)"
 ## Release checklist
 
 1. `make test`
-2. `make bump-patch` (or minor/major)
-3. `make cross` — artifacts in `dist/`
-4. Add `docs/RELEASE-vX.Y.Z.md` with changes
-5. Tag: `git tag v$(cat VERSION)`
-6. Append a brief entry to [`CHANGELOG.md`](../CHANGELOG.md)
-7. Push tag and publish GitHub Release binaries
+2. `make bump-patch` (or minor/major); commit `VERSION` + `internal/version/version.go`
+3. Append a section to [`CHANGELOG.md`](../CHANGELOG.md); optional `docs/RELEASE-vX.Y.Z.md`
+4. Tag and push (CI publishes binaries):
+
+   ```bash
+   git tag "v$(cat VERSION)"
+   git push origin main "v$(cat VERSION)"
+   ```
+
+   Local dry-run only: `make release-dry` (builds `dist/` + `SHA256SUMS`, no upload).
+
+5. Wait for [`.github/workflows/release.yml`](../.github/workflows/release.yml) to attach:
+   - `ccb-darwin-arm64`, `ccb-darwin-amd64`
+   - `ccb-linux-arm64`, `ccb-linux-amd64`
+   - `SHA256SUMS`
+
+6. Update the Homebrew tap formula:
+
+   ```bash
+   make release-dry   # if you need local SHA256SUMS
+   ./scripts/print-brew-formula.sh > /path/to/homebrew-tap/Formula/ccb.rb
+   # commit + push nikitaycs50/homebrew-tap
+   ```
+
+7. Smoke-test:
+
+   ```bash
+   brew update && brew upgrade ccb   # or: brew reinstall nikitaycs50/tap/ccb
+   ccb version
+   brew test nikitaycs50/tap/ccb
+   ```
+
+## Homebrew tap
+
+Install path for users: `brew install nikitaycs50/tap/ccb`.
+
+After each release, bump `version`, four `url`s, and four `sha256`s in [`nikitaycs50/homebrew-tap`](https://github.com/nikitaycs50/homebrew-tap) `Formula/ccb.rb`. Use `./scripts/print-brew-formula.sh` (needs `dist/SHA256SUMS`) to regenerate the file.
+
+A checked-in draft lives at [`packaging/homebrew/ccb.rb`](../packaging/homebrew/ccb.rb) for copy/paste into the tap.
 
 ## CI
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) reads `VERSION` when cross-compiling — no hardcoded version in CI.
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — test + cross-compile matrix on push/PR
+- [`.github/workflows/release.yml`](../.github/workflows/release.yml) — on `v*` tags: test, `make cross`, checksums, GitHub Release assets

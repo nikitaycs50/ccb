@@ -8,21 +8,36 @@ Complete installation and usage guide for macOS and Linux.
 
 - **macOS** or **Linux** (Windows not supported in v1)
 - **Disk space**: at least 2× the size of your global `state.vscdb` (often 1–10+ GB)
-- **Build from source**: Go 1.22+
+- **Homebrew** (recommended) or a prebuilt binary; Go 1.22+ only if building from source
 
 ## Installation
+
+### Homebrew (recommended)
+
+```bash
+brew install nikitaycs50/tap/ccb
+ccb version
+```
+
+Upgrade later with:
+
+```bash
+brew update && brew upgrade ccb
+```
 
 ### Prebuilt binary (GitHub Releases)
 
 ```bash
 # Example: macOS Apple Silicon
-curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.0/ccb-darwin-arm64
+curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.2/ccb-darwin-arm64
 chmod +x ccb-darwin-arm64
 sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
 
 ccb version
-# 1.1.0
+# ccb 1.1.2
 ```
+
+Other release assets: `ccb-darwin-amd64`, `ccb-linux-arm64`, `ccb-linux-amd64`, and `SHA256SUMS`.
 
 ### From source
 
