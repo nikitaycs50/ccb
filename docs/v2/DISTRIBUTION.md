@@ -28,7 +28,7 @@
 
 Every target needs a C compiler for the bundled SQLite (rusqlite `bundled`) and zstd. musl builds use `cargo-zigbuild` or the `cross` images. The M0 spike confirms which.
 
-Each target produces `ccb-<triple>.tar.xz` containing:
+Each target produces `ccb-<version>-<triple>.tar.xz` (the version in the name lets Homebrew detect it; `brew audit` rejects a redundant `version` line) containing:
 
 ```
 ccb-<triple>/
@@ -91,22 +91,22 @@ class Ccb < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-aarch64-apple-darwin.tar.xz"
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-{{version}}-aarch64-apple-darwin.tar.xz"
       sha256 "{{sha_aarch64_apple_darwin}}"
     end
     on_intel do
-      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-x86_64-apple-darwin.tar.xz"
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-{{version}}-x86_64-apple-darwin.tar.xz"
       sha256 "{{sha_x86_64_apple_darwin}}"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-aarch64-unknown-linux-musl.tar.xz"
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-{{version}}-aarch64-unknown-linux-musl.tar.xz"
       sha256 "{{sha_aarch64_unknown_linux_musl}}"
     end
     on_intel do
-      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-x86_64-unknown-linux-musl.tar.xz"
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-{{version}}-x86_64-unknown-linux-musl.tar.xz"
       sha256 "{{sha_x86_64_unknown_linux_musl}}"
     end
   end

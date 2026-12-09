@@ -36,7 +36,7 @@ Includes shell completions (bash, zsh, fish) and man pages (`man ccb`, `man ccb-
 
 ### From a release
 
-Download `ccb-<target>.tar.xz` for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl`) from [Releases](https://github.com/nikitaycs50/ccb/releases), check it against `SHA256SUMS`, and put `ccb` on your `PATH`. Linux binaries are static.
+Download `ccb-<version>-<target>.tar.xz` for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl`) from [Releases](https://github.com/nikitaycs50/ccb/releases), check it against `SHA256SUMS`, and put `ccb` on your `PATH`. Linux binaries are static.
 
 ### From source
 

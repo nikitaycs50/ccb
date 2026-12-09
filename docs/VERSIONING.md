@@ -29,8 +29,8 @@ make bump-patch     # or bump-minor / bump-major: edits Cargo.toml, VERSION and 
    ```
 3. `.github/workflows/release.yml` then:
    - checks that the tag matches `Cargo.toml`;
-   - builds `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`, running the tests on each native runner;
-   - packages `ccb-<target>.tar.xz` (binary, completions, man pages, README, LICENSE, CHANGELOG) plus the raw binaries under their 1.x names (`ccb-darwin-arm64`, …) and `SHA256SUMS`;
+   - builds `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` (tests aren't re-run: tag a commit that passed CI on `main`, where all four platforms are tested);
+   - packages `ccb-<version>-<target>.tar.xz` (binary, completions, man pages, README, LICENSE, CHANGELOG) plus the raw binaries under their 1.x names (`ccb-darwin-arm64`, …) and `SHA256SUMS`;
    - creates the GitHub Release;
    - renders `Formula/ccb.rb` from `packaging/homebrew/ccb.rb.tmpl`, lints it (`brew style`, `brew audit --strict`) and pushes it to `nikitaycs50/homebrew-tap`;
    - installs it with Homebrew on macOS (arm64 and Intel) and Linux (x86_64 and arm64) and runs `brew test`.
@@ -55,7 +55,7 @@ make release-dry                              # host tarball + SHA256SUMS in dis
 make formula SUMS=dist/SHA256SUMS             # render the formula (needs all four sums for a real release)
 ```
 
-CI's `packaging` job installs a formula built from the local tarball through a throwaway tap on every push, so formula breakage shows up before a release.
+CI's `packaging` job installs a formula built from the local tarball through a throwaway tap on every push, so formula breakage shows up before a release. Pull requests test on macOS arm64 and Linux x86_64; pushes to `main` test on all four platforms.
 
 ## Homebrew formulas
 

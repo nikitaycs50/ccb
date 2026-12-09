@@ -77,9 +77,6 @@ jobs:
       - name: musl toolchain
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - name: Test (native)
-        if: matrix.target != 'x86_64-apple-darwin'
-        run: cargo test --workspace --release
       - name: Build
         run: cargo build --release --locked -p ccb-cli --target ${{ matrix.target }}
       - uses: actions/download-artifact@v4
@@ -89,7 +86,7 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          N=ccb-${{ matrix.target }}
+          N="ccb-${GITHUB_REF_NAME#v}-${{ matrix.target }}"
           mkdir -p "pkg/$N"
           cp target/${{ matrix.target }}/release/ccb "pkg/$N/"
           cp -R dist-assets/completions dist-assets/man "pkg/$N/"
@@ -100,7 +97,7 @@ jobs:
         with:
           name: build-${{ matrix.target }}
           path: |
-            ccb-${{ matrix.target }}.tar.xz
+            ccb-*-${{ matrix.target }}.tar.xz
             ${{ matrix.legacy }}
 
   publish:
