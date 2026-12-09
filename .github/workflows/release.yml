@@ -172,9 +172,11 @@ jobs:
           if [[ "$FORMULA" == "ccb" && ! -f tap/Formula/ccb@1.rb ]]; then
             cp packaging/homebrew/ccb@1.rb tap/Formula/ccb@1.rb
           fi
-          # lint inside a real tap (loose files get non-formula cops)
+          # Lint inside a throwaway tap (loose files get non-formula cops) that holds
+          # every formula the real tap will have, so ccb-beta's `conflicts_with "ccb"`
+          # can resolve.
           brew tap-new --no-git local/release
-          cp "$FORMULA.rb" "$(brew --repository)/Library/Taps/local/homebrew-release/Formula/"
+          cp tap/Formula/*.rb "$(brew --repository)/Library/Taps/local/homebrew-release/Formula/"
           brew trust --tap local/release 2>/dev/null || true
           brew style "local/release/$FORMULA"
           brew audit --strict "local/release/$FORMULA"
