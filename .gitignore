@@ -12,3 +12,6 @@ coverage.out
 .cursor/
 .vscode/
 .idea/
+
+# Rust
+/target/

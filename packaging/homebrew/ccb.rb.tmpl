@@ -1,0 +1,76 @@
+# Rendered by `cargo xtask brew-formula --version X.Y.Z --sums SHA256SUMS`.
+# Do not edit Formula/ccb.rb in the tap by hand; edit this template.
+class {{class}} < Formula
+  desc "Back up, restore, browse and clean Claude Code, Grok and Cursor context"
+  homepage "https://github.com/nikitaycs50/ccb"
+  version "{{version}}"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-aarch64-apple-darwin.tar.xz"
+      sha256 "{{sha_aarch64_apple_darwin}}"
+    end
+    on_intel do
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-x86_64-apple-darwin.tar.xz"
+      sha256 "{{sha_x86_64_apple_darwin}}"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-aarch64-unknown-linux-musl.tar.xz"
+      sha256 "{{sha_aarch64_unknown_linux_musl}}"
+    end
+    on_intel do
+      url "https://github.com/nikitaycs50/ccb/releases/download/v{{version}}/ccb-x86_64-unknown-linux-musl.tar.xz"
+      sha256 "{{sha_x86_64_unknown_linux_musl}}"
+    end
+  end
+{{extra}}
+  def install
+    bin.install "ccb"
+    bash_completion.install "completions/ccb.bash" => "ccb"
+    zsh_completion.install "completions/_ccb"
+    fish_completion.install "completions/ccb.fish"
+    man1.install Dir["man/*.1"]
+  end
+
+  service do
+    run [opt_bin/"ccb", "backup", "--yes", "--quiet", "--since", "last", "--keep", "14,30d"]
+    run_type :interval
+    interval 86400
+    log_path var/"log/ccb.log"
+    error_log_path var/"log/ccb.log"
+  end
+
+  def caveats
+    <<~EOS
+      ccb 2.0 (Claude Context Backup) is a rewrite that targets Claude Code by default.
+        Grok / Cursor users:   ccb grok backup | restore | list | verify | clean | prune | browse
+        Keep 1.x behaviour:    set default_source = "grok" in ~/.config/ccb/config.toml
+        Pin 1.x instead:       brew install nikitaycs50/tap/ccb@1
+      Backups now default to ~/ccb-backups/<source>/ (1.x used ./ccb-backups).
+      Daily Claude Code backups:  brew services start {{formula}}
+      Upgrade guide: https://github.com/nikitaycs50/ccb/blob/main/docs/v2/MIGRATION.md
+    EOS
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/ccb version")
+    sid = "00000000-0000-4000-8000-000000000000"
+    (testpath/"claude/projects/-tmp-p").mkpath
+    line = {
+      type: "user", cwd: "/tmp/p", sessionId: sid, timestamp: "2026-01-01T00:00:00Z",
+      message: { role: "user", content: "hi" }
+    }
+    (testpath/"claude/projects/-tmp-p/#{sid}.jsonl").write("#{JSON.generate(line)}\n")
+    ENV["CCB_STATE_DIR"] = (testpath/"state").to_s
+    ENV["CCB_CONFIG"] = (testpath/"config.toml").to_s
+    system bin/"ccb", "backup", "--claude-dir", testpath/"claude", "-o", testpath/"out", "-y", "--quiet"
+    archive = Dir[testpath/"out/ccb-claude-*.tar.zst"].first
+    refute_nil archive
+    system bin/"ccb", "verify", archive
+    assert_match "_ccb", shell_output("#{bin}/ccb completions zsh")
+  end
+end

@@ -20,7 +20,7 @@
 - **Built for speed.** Single-pass copy, hash and compress, parallel across files; seekable archives; an incremental index. §9 has the targets.
 - **Distributed through Homebrew on macOS and Linux** (minimum), with shell completions, a man page and an optional scheduled-backup service.
 
-**Name proposal.** Keep the acronym `ccb` and change the meaning from "Cursor Context Backup" to **"Coding Context Backup"**. That fits both sources, keeps the brew name and the muscle memory, and avoids putting a third-party trademark ("Claude", "Grok") in the product name. The docs say "for Claude Code and Grok" plus a "not affiliated" note. **Decision needed: §15, Q1.**
+**Name (decided).** Keep the acronym `ccb` and change its meaning from "Cursor Context Backup" to **"Claude Context Backup"**. The binary, formula and muscle memory stay the same. Docs and `--help` list every supported tool: **Claude Code**, **Grok** and **Cursor** (Grok's former name), plus a "not affiliated" note.
 
 ## 2. Background
 
@@ -317,7 +317,7 @@ Grok archives written by 2.0 stay **readable by 1.x**: same zip layout and same 
 
 | # | Question / risk | Proposal / mitigation |
 |---|---|---|
-| Q1 | **Product name and trademarks.** Is "ccb = Coding Context Backup" acceptable? | Keep the `ccb` binary and formula, and avoid "Claude"/"Grok" in the product name. Docs say "for Claude Code and Grok (formerly Cursor)" with a not-affiliated note. **Owner: maintainer.** |
+| Q1 | ~~Product name~~ **Resolved:** "ccb = Claude Context Backup". | Binary and formula stay `ccb`; docs list Claude Code, Grok and Cursor, with a not-affiliated note. |
 | Q2 | **Grok details.** Data dir (`…/Grok/User`?), process name, app bundle path, `--version` command; does it keep the `state.vscdb` layout? | Probe Grok paths first, then legacy Cursor paths; `--user-dir` override; confirm in M0 on a real install. |
 | Q3 | Does Claude Code ever rewrite (not append to) a transcript? | Prefix-copy detects truncation and retries; merge treats "neither is a prefix" as a conflict. Confirm in M0. |
 | Q4 | Where is `.claude.json` when `CLAUDE_CONFIG_DIR` is set? | Probe both locations and record which one was used. Confirm in M0. |

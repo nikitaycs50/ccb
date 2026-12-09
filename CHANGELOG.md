@@ -1,10 +1,21 @@
 # Changelog
 
-All notable changes to Cursor Context Backup (`ccb`) are documented here.
+All notable changes to `ccb` (Claude Context Backup; 1.x: Cursor Context Backup) are documented here.
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+### 2.0.0 (in development, `v2` branch)
+
+`ccb` now stands for **Claude Context Backup**. It supports Claude Code (default), Grok and Cursor.
+
+- Full Rust rewrite as a Cargo workspace: `ccb-core`, `ccb-claude`, `ccb-grok`, `ccb-tui`, `ccb-cli`, plus `xtask`
+- Claude Code: backup (frame-indexed `.tar.zst`, readable by standard `tar`), verify, list, restore (merge / overwrite / mirror, remap, safety archive, undo), prune, doctor, export, schedule, recover
+- Grok / Cursor under `ccb grok …`: 1.x-compatible zips in both directions; restore moves stale `-wal`/`-shm` files aside (L19)
+- New `ccb browse` TUI: overview, projects and sessions, transcript viewer, archives with restore plans, background jobs, command palette, mouse, themes
+- Release tooling: CI and release workflows for macOS and Linux (arm64, x86_64), Homebrew formula template with completions, man pages, `brew services` and caveats; `ccb@1` formula
+- Status, verification and deviations: [docs/v2/README.md](docs/v2/README.md#implementation-status-200-dev)
 
 ### Docs
 

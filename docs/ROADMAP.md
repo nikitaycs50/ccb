@@ -1,6 +1,6 @@
 # Roadmap
 
-Planned and proposed work for **Cursor Context Backup (`ccb`)**.
+Planned and proposed work for **`ccb` — Claude Context Backup** (Claude Code, Grok, Cursor; 1.x: Cursor Context Backup).
 
 Shipped features are recorded in [CHANGELOG.md](../CHANGELOG.md). Locked v1 scope and decisions live in [PRD.md](PRD.md).
 
@@ -10,9 +10,10 @@ To suggest an idea: open a GitHub issue or add a **Later** item here via pull re
 
 ## Now
 
-**Planning ccb 2.0.0**: a Rust rewrite focused on Claude Code, keeping Cursor (now Grok) at 1.x feature level. The plan is in [v2/](v2/README.md) (PRD, TRD, TUI, distribution, migration). No code yet.
+**ccb 2.0.0 — Claude Context Backup**: a Rust rewrite focused on Claude Code, keeping Grok and Cursor at 1.x feature level. Implemented on the `v2` branch (M0–M4 scope, release tooling for M5); see [v2/README.md](v2/README.md#implementation-status-200-dev) for status and follow-ups.
 
-- Settle the open questions in [v2/README.md](v2/README.md#open-questions-to-settle-before-or-in-m0) (product name, Grok paths, Claude Code storage behaviors)
+- Settle the remaining open questions in [v2/README.md](v2/README.md#open-questions-to-settle-before-or-in-m0) (Grok paths, Claude Code storage behaviors)
+- Move the Go 1.x tree to `release/1.x`, run CI on Linux, cut `v2.0.0-beta.1` (beta formula)
 - Confirm the possible 1.x restore issue with stale SQLite `-wal`/`-shm` files ([v2/TRD.md](v2/TRD.md) L19); if real, ship a 1.1.x fix
 
 ---
