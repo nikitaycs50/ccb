@@ -10,7 +10,7 @@ The 2.0 code is implemented on the `v2` branch (Cargo workspace at the repo root
 | [TRD.md](TRD.md) | Technical design: 1.x code analysis and lessons, Claude Code storage research, crate architecture, Grok adapter, archive format, backup/restore/prune algorithms, CLI spec, testing, performance |
 | [TUI.md](TUI.md) | `ccb browse`: information architecture, screens, keymap, safety UX, themes, performance budget, acceptance scenarios |
 | [DISTRIBUTION.md](DISTRIBUTION.md) | Homebrew on macOS and Linux, cargo-dist release pipeline, formula, `ccb@1`, versioning, repository transition |
-| [MIGRATION.md](MIGRATION.md) | Draft of the user-facing 1.x → 2.0 upgrade guide |
+| [MIGRATION.md](../MIGRATION.md) | Draft of the user-facing 1.x → 2.0 upgrade guide |
 
 ## Decision log
 
@@ -28,7 +28,7 @@ The 2.0 code is implemented on the `v2` branch (Cargo workspace at the repo root
 | D10 | TUI built on ratatui, Elm-style, no async runtime; nucleo, syntect, notify | Performance and predictability | TUI.md, TRD §14 |
 | D11 | XDG-style paths on both macOS and Linux; backups in `~/ccb-backups/<source>/` | Predictable; fixes the cwd-relative 1.x default | TRD §16 |
 | D12 | A hand-written GitHub Actions release workflow builds the 4 targets; our own template renders the formula (completions, man, service, caveats). cargo-dist was planned but not adopted for 2.0.0 (see Implementation status) | Needs formula features beyond the generated default | DISTRIBUTION §3–4 |
-| D13 | `ccb@1` versioned formula for 12 months; `release/1.x` branch for fixes | Safe opt-out for users who can't switch yet | DISTRIBUTION §4.1, §7 |
+| D13 | 1.x is no longer maintained (no `release/1.x` branch, no 1.1.x releases). `ccb@1` stays as a frozen, deprecated pin to 1.1.2 until 2027-12-31 | Safe opt-out for users who can't switch yet, at no maintenance cost | DISTRIBUTION §4.1, §7 |
 | D14 | Windows, encryption, full-text search and a dedup repository are **2.1+** | Keeps 2.0.0 focused; the design doesn't block them | PRD §13 |
 
 ## Open questions to settle before or in M0
@@ -39,7 +39,7 @@ The 2.0 code is implemented on the `v2` branch (Cargo workspace at the repo root
 | Q3 | Does Claude Code ever rewrite transcripts in place? | PRD §15, TRD §7 |
 | Q4 | `.claude.json` location when `CLAUDE_CONFIG_DIR` is set | TRD §3.1 |
 | Q9 | Is Claude Code's retention cleanup mtime-based or based on timestamps inside the file? | TRD §11.7 |
-| L19 | Confirm the 1.x stale-WAL restore issue; backport the fix to 1.x if real | TRD §2.3, §4.5.4 |
+| L19 | Stale-WAL restore issue in 1.x: fixed in 2.0 (sidecars removed through the journal; restore refused while the app has an active WAL). Not backported: 1.x is unmaintained | TRD §2.3, §4.5.4 |
 
 ## Implementation status (2.0.0-dev)
 
@@ -84,5 +84,5 @@ On the `v2` branch, not yet released. Version source: `Cargo.toml` (`2.0.0`).
 
 - TUI: `notify` live refresh (use `r`), subagent transcript drill-in, lazy line-offset index for very large sessions (whole session is parsed on open), range selection (`v`, shift-click), scrollbar drag, palette arguments (`:backup --since last`), filter extras (`>100mb`, `<7d`, `branch:`), `:<n>` goto record, mtime-policy toggle and remap editor in the plan (toggle only), cached verify status, persisted settings, raw JSONL in `$EDITOR`, OSC 8 links, clipboard fallback to `pbcopy`/`wl-copy`.
 - Benchmarks (criterion / hyperfine), JSON schema export, `cargo deny` run locally.
-- Repository transition (DISTRIBUTION §7): the Go 1.x tree (`cmd/`, `internal/`, `test/`, `go.mod`, `go.sum`, `scripts/print-brew-formula.sh`) is still on the `v2` branch and should move to `release/1.x`.
+- Repository transition (DISTRIBUTION §7): done. The Go 1.x tree is removed (source stays at tag `v1.1.2`); 1.x docs are archived in `docs/v1/`; the user docs are rewritten for 2.0.
 - Open questions Q2, Q3, Q4, Q9 still need checks on real installs (Grok paths, transcript rewrites, `.claude.json` with `CLAUDE_CONFIG_DIR`, retention signal).

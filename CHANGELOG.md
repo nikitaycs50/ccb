@@ -6,21 +6,46 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
-### 2.0.0 (in development, `v2` branch)
+## [2.0.0] — Unreleased
 
-`ccb` now stands for **Claude Context Backup**. It supports Claude Code (default), Grok and Cursor.
+**ccb is now Claude Context Backup**: a rewrite in Rust that backs up, restores, browses and cleans up **Claude Code** context by default, and keeps **Grok** and **Cursor** support at 1.x feature level under `ccb grok …` (alias `ccb cursor …`). Upgrade guide: [docs/MIGRATION.md](docs/MIGRATION.md).
 
-- Full Rust rewrite as a Cargo workspace: `ccb-core`, `ccb-claude`, `ccb-grok`, `ccb-tui`, `ccb-cli`, plus `xtask`
-- Claude Code: backup (frame-indexed `.tar.zst`, readable by standard `tar`), verify, list, restore (merge / overwrite / mirror, remap, safety archive, undo), prune, doctor, export, schedule, recover
-- Grok / Cursor under `ccb grok …`: 1.x-compatible zips in both directions; restore moves stale `-wal`/`-shm` files aside (L19)
-- New `ccb browse` TUI: overview, projects and sessions, transcript viewer, archives with restore plans, background jobs, command palette, mouse, themes
-- Release tooling: CI and release workflows for macOS and Linux (arm64, x86_64), Homebrew formula template with completions, man pages, `brew services` and caveats; `ccb@1` formula
-- Status, verification and deviations: [docs/v2/README.md](docs/v2/README.md#implementation-status-200-dev)
+### Breaking
 
-### Docs
+- Unprefixed commands act on Claude Code. A plain `ccb backup` now backs up `~/.claude`, not Cursor. Use `ccb grok backup`, or set `default_source = "grok"` (config) / `CCB_DEFAULT_SOURCE=grok` to keep 1.x behaviour.
+- The 1.x Cursor-only flags (`--global-only`, `-w/--workspace`, `--user-dir`, `--no-auto-close`) on a Claude command exit with code `2` and print the matching `ccb grok …` command.
+- `ccb clean` on Claude data is an alias of `ccb prune`; the 1.x behaviour is `ccb grok clean`.
+- Default backup folder is `~/ccb-backups/claude/` and `~/ccb-backups/grok/` (1.x: `./ccb-backups` in the current directory).
+- Exit codes are documented and stable: `0`, `1`, `2` usage, `3` verify failed, `4` cancelled, `5` partial, `10` doctor warnings, `130` interrupted.
+- ccb 1.x is no longer maintained. `ccb@1` (1.1.2) stays in the tap as a frozen, deprecated pin until 2027-12-31.
 
-- Planning documents for **ccb 2.0.0**, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support: [docs/v2/](docs/v2/README.md) (PRD, TRD, TUI spec, Homebrew distribution, migration guide draft)
-- 1.x docs gained a pointer to the 2.0 plan; 1.x behavior is unchanged
+### Added
+
+- **Claude Code backup:** parallel copy, BLAKE3 hashing and zstd compression in one pass; consistent while Claude Code is running (transcripts captured to their last complete line). Full, per project, per session, `--since DUR|DATE|last`, `--only KIND`, opt-in `--with-config` and redacted `--with-app-state`, rotation with `--keep N,DUR`, post-write verification.
+- **Archive format:** frame-indexed `.tar.zst` with the manifest first. Standard `tar --zstd` reads it; ccb lists archives instantly and reads single files without decompressing everything. `.sha256` sidecar.
+- **Restore:** `merge` (default, never loses live data), `overwrite`, `mirror`; per project, session or kind; `--remap OLD=NEW` and `--rewrite-cwd` for moved folders and new machines; plan preview; safety archive; journaled with automatic rollback; undo by restoring the safety archive; skips running sessions; refreshes modification times so Claude Code's cleanup doesn't delete restored sessions again.
+- **`ccb browse`:** new TUI with Overview, Projects → Sessions → transcript viewer (outline, search, tool output, thinking, follow live), Archives with diff against live data and an interactive restore plan, background jobs with cancel and undo, fuzzy filter, command palette, action menu, mouse support, and dark, light, high-contrast and mono themes (auto-detected). Switch between Claude Code and Grok/Cursor with `` ` ``.
+- **`ccb prune`:** by missing folder, age or size, per project or session; backs up first; never touches running sessions or the current project.
+- **`ccb doctor`:** sizes, retention risk (`cleanupPeriodDays`), running sessions, missing projects, backup age, interrupted operations; exit `10` on warnings.
+- **`ccb export`:** a session as Markdown or JSON, from live data or straight from an archive.
+- **`ccb schedule`:** daily or hourly backups through launchd (macOS) or a systemd user timer (Linux); `brew services start ccb` also works.
+- **`ccb recover`:** roll back or finish an operation interrupted by a crash.
+- `--json` on every command, `--dry-run` everywhere, config file `~/.config/ccb/config.toml`.
+- Shell completions (bash, zsh, fish) and man pages for every command, installed by Homebrew.
+- Static Linux binaries (musl) for x86_64 and arm64, alongside macOS arm64 and x86_64.
+
+### Changed (Grok / Cursor)
+
+- Grok is detected first, then Cursor. `--user-dir` and `[grok] user_dir` choose explicitly.
+- Zips stay compatible with 1.x in both directions; 2.0 adds a few manifest fields that 1.x ignores.
+- `verify` also checks every database against the SHA-256 recorded in the manifest.
+- The pre-restore safety zip contains only the databases that will be replaced.
+- Databases are read once; hashing happens during the copy.
+
+### Fixed (Grok / Cursor)
+
+- Restore could leave a stale SQLite `-wal`/`-shm` next to the restored database, which SQLite might replay onto it. Restore now removes them (journaled) and refuses to run while the app has unsaved changes in its write-ahead log, unless `--force`.
+- A failed restore now rolls back completely, including workspace folders it had created.
 
 ## [1.1.2] — 2026-08-04
 
@@ -67,6 +92,7 @@ Packaging release — `ccb` is ready for Homebrew distribution via `nikitaycs50/
 - Phased restore prompts (safety backup, extract/verify, overwrite confirm)
 - macOS + Linux; incomplete workspace DBs skipped with a warning on full backup
 
+[2.0.0]: https://github.com/nikitaycs50/ccb/releases/tag/v2.0.0
 [1.1.2]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.2
 [1.1.1]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.1
 [1.1.0]: https://github.com/nikitaycs50/ccb/releases/tag/v1.1.0

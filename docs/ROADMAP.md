@@ -2,7 +2,7 @@
 
 Planned and proposed work for **`ccb` — Claude Context Backup** (Claude Code, Grok, Cursor; 1.x: Cursor Context Backup).
 
-Shipped features are recorded in [CHANGELOG.md](../CHANGELOG.md). Locked v1 scope and decisions live in [PRD.md](PRD.md).
+Shipped features are recorded in [CHANGELOG.md](../CHANGELOG.md). 2.0 scope and decisions live in [v2/PRD.md](v2/PRD.md) and [v2/README.md](v2/README.md).
 
 To suggest an idea: open a GitHub issue or add a **Later** item here via pull request.
 
@@ -10,24 +10,24 @@ To suggest an idea: open a GitHub issue or add a **Later** item here via pull re
 
 ## Now
 
-**ccb 2.0.0 — Claude Context Backup**: a Rust rewrite focused on Claude Code, keeping Grok and Cursor at 1.x feature level. Implemented on the `v2` branch (M0–M4 scope, release tooling for M5); see [v2/README.md](v2/README.md#implementation-status-200-dev) for status and follow-ups.
+**ccb 2.0.0 — Claude Context Backup**: a Rust rewrite focused on Claude Code that keeps Grok and Cursor at 1.x feature level. Implemented (M0–M5); release in progress. Status and follow-ups: [v2/README.md](v2/README.md#implementation-status-200-dev).
 
-- Settle the remaining open questions in [v2/README.md](v2/README.md#open-questions-to-settle-before-or-in-m0) (Grok paths, Claude Code storage behaviors)
-- Move the Go 1.x tree to `release/1.x`, run CI on Linux, cut `v2.0.0-beta.1` (beta formula)
-- Confirm the possible 1.x restore issue with stale SQLite `-wal`/`-shm` files ([v2/TRD.md](v2/TRD.md) L19); if real, ship a 1.1.x fix
+- Run CI on Linux, tag `v2.0.0-rc.1` (publishes `ccb-beta`), then `v2.0.0`
+- Verify the `brew upgrade` path from 1.1.2 on macOS and Linux
+- Settle the remaining open questions in [v2/README.md](v2/README.md#open-questions-to-settle-before-or-in-m0) on real installs (Grok paths, Claude Code storage behaviours)
+
+ccb 1.x (Go) is no longer maintained; `ccb@1` is a frozen pin.
 
 ---
 
-## Next
+## Next (2.x)
 
-ccb 2.0.0 milestones ([v2/PRD.md §14](v2/PRD.md#14-milestones)):
+Follow-ups deferred from 2.0.0 (details in [v2/README.md](v2/README.md#implementation-status-200-dev)):
 
-1. **M0 Spike:** Cargo workspace, Claude snapshot and archive format, TUI virtualization spike
-2. **M1 Claude core:** backup, list, verify, restore (merge, journal, rollback)
-3. **M2 Grok parity:** `ccb grok …` with 1.x archive compatibility
-4. **M3 Manage:** prune, doctor, remap, schedule, export
-5. **M4 TUI:** full `ccb browse` ([v2/TUI.md](v2/TUI.md))
-6. **M5 Release:** cargo-dist + Homebrew (macOS and Linux), `ccb@1`, docs rewrite
+1. **TUI:** live refresh when files change, subagent transcripts, lazy loading for very large sessions, range selection, palette arguments, richer filters (`>100mb`, `<7d`, `branch:`), syntax highlighting with `syntect`
+2. **Restore:** `--chain` (newest full backup plus later partials), remap editor in the TUI plan
+3. **Release tooling:** benchmarks (criterion / hyperfine), JSON Schema for the manifest, cargo-dist if it covers our formula extras
+4. **Grok/Cursor:** confirm Grok's real data paths once it ships
 
 ---
 
@@ -37,7 +37,7 @@ ccb 2.0.0 milestones ([v2/PRD.md §14](v2/PRD.md#14-milestones)):
 
 - Submit to homebrew-core (after tap usage / popularity)
 - macOS code signing / notarization if Gatekeeper blocks unsigned binaries
-- npm / Bun wrapper (deferred; Go CLI stays primary)
+- npm / Bun wrapper (deferred; the native binary stays primary)
 
 ### CLI ergonomics
 
@@ -53,9 +53,7 @@ ccb 2.0.0 milestones ([v2/PRD.md §14](v2/PRD.md#14-milestones)):
 
 ## Non-goals
 
-1.x: same as [README](../README.md#non-goals-v1): no Windows/npm, no cloud sync, no context parsing/search, no merge-restore, no incremental backups.
-
-2.0 changes some of these for Claude Code: merge-restore, `--since` partial backups and light parsing (titles, transcript viewer, export) are in scope. See [v2/PRD.md §3](v2/PRD.md#3-goals-and-non-goals-200).
+No Windows build, no cloud sync or hosted storage, and no talking to Claude, Grok or Cursor services: ccb works on local files only. Full list: [v2/PRD.md §3](v2/PRD.md#3-goals-and-non-goals-200).
 
 ---
 

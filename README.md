@@ -1,145 +1,119 @@
-# Cursor Context Backup (`ccb`)
+# ccb — Claude Context Backup
 
-> **ccb 2.0 — Claude Context Backup — is in development** on the `v2` branch: a full Rust rewrite for backing up, restoring, browsing and cleaning up **Claude Code** context, with a new TUI. **Grok** and **Cursor** support stays, at today's feature level, under `ccb grok …`. Plans and status: [docs/v2/](docs/v2/README.md). Everything below describes the current 1.x release.
+**Back up, restore, browse and clean up your coding-agent context** on macOS and Linux.
 
-**Scriptable backup, restore, and cleanup for Cursor context storage** on macOS and Linux.
+| Tool | Support | Commands |
+|---|---|---|
+| **Claude Code** | Default. Projects, sessions (transcripts, subagents, tool results), memory, checkpoints (file history), prompt history, todos, plans; optionally your config and `~/.claude.json` | `ccb backup`, `ccb restore`, `ccb browse`, … |
+| **Grok** | 1.x feature level: SQLite-consistent backups of global and workspace storage | `ccb grok …` |
+| **Cursor** | Same as Grok (Grok is Cursor's new name; ccb detects either) | `ccb grok …` or `ccb cursor …` |
 
-![ccb browse — MC-style workspace browser TUI](images/tui.png)
+Claude Code deletes sessions older than `cleanupPeriodDays` (30 days by default). `ccb` keeps them in fast, verified archives that you can browse and restore from, and gives you a terminal UI to explore and tidy everything.
 
-Cursor persists composer/agent **context** (conversations, agent state, checkpoints, in-database artifacts) in local SQLite files (`state.vscdb`) with no official export. `ccb` creates consistent snapshots (even while Cursor is running), packages them as verified zip archives, and supports safe restore with automatic rollback. It does **not** back up your project source code or editor settings.
+```
+ ccb  ◉ Claude Code  ○ Grok     1 Overview  2 Projects  3 Archives  4 Jobs              ⟳ indexing 62%
+ Projects › ~/src/app
+╭ Projects (31) · last ↓ ─────────────────────╮╭ Sessions (37) · last ↓ ──────────────────────╮╭ Details ──────────────────╮
+│▌◆ ~/src/app                  12  512 MB  2h ││▌ Fix flaky login test   ● live       12m ago ││ Path  /Users/alice/src/app│
+│ ◆ ~/old/proto  ✗ missing      4   88 MB 4mo ││  Refactor auth middleware             1d ago ││ Sessions 37 · 1 live      │
+│   ~/work/api                  7   41 MB  3d ││  Migrate to Postgres 17  ⏳ 4d        26d ago ││ Memory   6 file(s)        │
+╰─────────────────────────────────────────────╯╰──────────────────────────────────────────────╯╰───────────────────────────╯
+ 2 selected │ ⏎ open  space select  / filter  b backup  d delete  o resume  . actions  ? help  q quit
+```
 
-## What is backed up
-
-- **Context storage** in `globalStorage/state.vscdb` and `workspaceStorage/<hash>/state.vscdb` (whole-file SQLite snapshots)
-- Conversations, agent state, checkpoints, and artifacts **stored inside those databases**
-- Per-project thread index + `workspace.json` mapping
-
-See **[docs/SCOPE.md](docs/SCOPE.md)** for included / not-included details (attachments, project files, etc.).
-
-## Critical mental model
-
-| Store | Location | What it holds |
-|-------|----------|---------------|
-| **Global** | `globalStorage/state.vscdb` | Almost all **context** (`composerData`, `bubbleId`, `checkpointId`, `agentKv`, …) — often multi-GB |
-| **Workspace** | `workspaceStorage/<hash>/state.vscdb` | Per-project **thread index** — context won't appear in UI without matching workspace DB |
-
-**Both** are needed for a usable restore. A full default backup includes global + all workspaces.
+> **Upgrading from 1.x?** In 2.0, a plain `ccb backup` backs up **Claude Code**. Cursor/Grok users: use `ccb grok backup`, or set `default_source = "grok"`. See [docs/MIGRATION.md](docs/MIGRATION.md).
 
 ## Install
 
-### Homebrew (recommended)
+### Homebrew (macOS and Linux)
 
 ```bash
 brew install nikitaycs50/tap/ccb
 ccb version
 ```
 
-Works on macOS and [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux).
+Includes shell completions (bash, zsh, fish) and man pages (`man ccb`, `man ccb-backup`, …).
 
-### Prebuilt binary (GitHub Releases)
+### From a release
 
-```bash
-# macOS Apple Silicon — adjust version/arch as needed
-curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.2/ccb-darwin-arm64
-chmod +x ccb-darwin-arm64
-sudo mv ccb-darwin-arm64 /usr/local/bin/ccb
-ccb version
-```
-
-Other assets: `ccb-darwin-amd64`, `ccb-linux-arm64`, `ccb-linux-amd64`, plus `SHA256SUMS`.
+Download `ccb-<target>.tar.xz` for your platform (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl`) from [Releases](https://github.com/nikitaycs50/ccb/releases), check it against `SHA256SUMS`, and put `ccb` on your `PATH`. Linux binaries are static.
 
 ### From source
 
-Requires Go 1.22+ on macOS or Linux.
-
 ```bash
-git clone https://github.com/nikitaycs50/ccb.git
-cd ccb
-make build
-./bin/ccb version
+cargo install --git https://github.com/nikitaycs50/ccb --locked ccb-cli
 ```
-
-Optional: `make install` puts `ccb` in your `GOPATH/bin`.
-
-See **[docs/HOW-TO.md](docs/HOW-TO.md)** for cron, restore workflow, and troubleshooting.
 
 ## Quick start
 
-After install (`brew install nikitaycs50/tap/ccb`, or `./bin/ccb` from a source build):
-
 ```bash
-# Full backup (recommended before OS migration or Cursor reset)
-ccb backup
-
-# Audit a backup
-ccb list ./ccb-backups/ccb-myhost-20260803-142200.zip
-ccb verify ./ccb-backups/ccb-myhost-20260803-142200.zip
-
-# Restore (offers pre-restore safety zip; default Yes)
-ccb restore ./ccb-backups/ccb-myhost-20260803-142200.zip
-
-# Browse live workspace storage (interactive TUI)
-ccb browse
+ccb doctor                         # what's in ~/.claude, and what retention will delete soon
+ccb backup                         # full backup → ~/ccb-backups/claude/ccb-claude-<host>-<time>.tar.zst
+ccb browse                         # explore projects, sessions, transcripts and archives
+ccb restore ~/ccb-backups/claude   # merge the newest backup back (never loses live data)
+brew services start ccb            # daily backups (or: ccb schedule install)
 ```
 
-## Commands
+## What it does
 
-| Command | Description |
-|---------|-------------|
-| `ccb backup` | Snapshot global + workspace DBs into a zip |
-| `ccb restore <zip>` | Overwrite live storage from archive (with safety net) |
-| `ccb list <zip-or-dir>` | Print manifest without extracting |
-| `ccb verify <zip>` | Zip CRC + SQLite integrity + schema checks |
-| `ccb clean` | Remove stale workspace folders (never touches global) |
-| `ccb browse` | Browse workspace storage interactively (MC-style TUI; see [screenshot](images/tui.png)) |
-| `ccb about` | Explain what ccb is and how it works |
-| `ccb --about` | Same as `ccb about` (root flag) |
-| `ccb version` | Print version |
+- **Backup.** Copies, hashes (BLAKE3) and compresses (zstd) in one parallel pass. Live sessions are captured up to their last complete line, so a backup is consistent even while Claude Code is running. Full, per project (`-p`), per session (`-s`), incremental (`--since last`) or by kind (`--only memory`). Rotation with `--keep 14,30d`.
+- **Restore.** Merge by default: adds missing sessions, extends shorter ones, and never overwrites newer live data. Use `--mode overwrite|mirror` when you want that. Shows the plan first, writes a safety archive of everything it touches, rolls back on failure, and can be undone. `--remap OLD=NEW` moves projects to a new folder or machine.
+- **Browse** (`ccb browse`). Projects, sessions and a transcript viewer (outline, search, tool output, thinking); archive contents compared with live data; restore plans; background jobs; a command palette; mouse support and themes. Press `o` to resume a session in Claude Code.
+- **Clean up.** `ccb prune --missing-only` removes projects whose folder is gone. Also `--older-than 90d`, `--larger-than 500mb`, and per session with `--sessions`. Always backs up first.
+- **Check.** `ccb verify` re-hashes every file and checks every JSONL line. `ccb doctor` reports sizes, retention risk, live sessions and backup health.
+- **Export.** `ccb export <session>` writes a readable Markdown (or JSON) transcript, from live data or straight from an archive.
+- **Grok / Cursor.** `ccb grok backup | restore | list | verify | clean | prune | browse | doctor`, with 1.x-compatible zip archives.
 
-Common flags: `-o/--output`, `-y/--yes`, `--dry-run`, `-v/--verbose`, `--no-color`, `--reveal` / `--no-reveal` (macOS Finder, backup only)
-
-Set `NO_COLOR=1` or pass `--no-color` to disable ANSI colors (also respected when output is not a TTY).
-
-## Safety highlights
-
-- SQLite **online backup** (`VACUUM INTO`) — not raw file copy — safe under WAL
-- **Schema fail-loud** — global must look like Cursor context storage; incomplete workspaces are skipped with a warning
-- **Pre-restore safety zip** — offered on restore (default Yes); skip only after extra confirm
-- **Rollback** on integrity failure during restore
-- **`clean` / `browse` never touch global storage**; `--backup-first` is on by default
-
-## `--workspace` semantics
-
-`ccb backup --workspace <path|hash>` archives **that workspace folder only** (no global). Use for pruning backups or workspace-specific snapshots. For full **context migration** you need a default full backup or `--global-only` plus workspace backups.
+Claude archives are standard `.tar.zst` files: `tar --zstd -xf <archive>` works without ccb. See [docs/ARCHIVE-FORMAT.md](docs/ARCHIVE-FORMAT.md).
 
 ## Documentation
 
-- [SCOPE.md](docs/SCOPE.md) — what context means; included / not included
-- [HOW-TO.md](docs/HOW-TO.md) — installation and usage guide
-- [ARCHIVE-FORMAT.md](docs/ARCHIVE-FORMAT.md) — zip layout and manifest schema
-- [SAFETY.md](docs/SAFETY.md) — WAL, rollback, threat model
-- [PRD.md](docs/PRD.md) — product requirements
-- [ROADMAP.md](docs/ROADMAP.md) — planned features and ideas
-- [VERSIONING.md](docs/VERSIONING.md) — how to bump patch/minor/major
-- [CHANGELOG.md](CHANGELOG.md) — release history
-- [CONTRIBUTING.md](CONTRIBUTING.md) — build and test for contributors
-- [SECURITY.md](SECURITY.md) — sensitive data and reporting issues
+| Doc | What's in it |
+|---|---|
+| [docs/HOW-TO.md](docs/HOW-TO.md) | Every command with examples: backup, restore, browse, prune, schedule, Grok/Cursor |
+| [docs/SCOPE.md](docs/SCOPE.md) | Exactly what is and isn't backed up |
+| [docs/SAFETY.md](docs/SAFETY.md) | Live sessions, journaling, rollback, safety archives, undo |
+| [docs/ARCHIVE-FORMAT.md](docs/ARCHIVE-FORMAT.md) | Claude `.tar.zst` and Grok `.zip` formats |
+| [docs/MIGRATION.md](docs/MIGRATION.md) | Upgrading from 1.x |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | What's next |
+| [docs/v2/](docs/v2/README.md) | 2.0 design docs (PRD, TRD, TUI spec, distribution) |
+| [docs/v1/](docs/v1/README.md) | Archived 1.x docs |
 
-## Non-goals (v1)
+## Configuration
 
-No cloud sync, no context parsing/search, no Windows, no merge-restore, no incremental backups.
+Optional, at `~/.config/ccb/config.toml` (or `--config`, or `CCB_CONFIG`):
 
-## Testing
+```toml
+default_source = "claude"        # or "grok" to keep 1.x behaviour for unprefixed commands
+output_dir = "~/ccb-backups"     # claude/ and grok/ are appended
 
-```bash
-make test       # unit + integration tests (fake Cursor User dirs only)
-make test-e2e   # CLI smoke: version, backup dry-run, list, verify, browse on temp data
+[claude]
+level = 3                        # zstd level 1–19
+keep = "14,30d"                  # rotation after each backup
+with_config = false              # also back up settings.json, CLAUDE.md, agents, commands, skills
+exclude = ["projects/*/*/tool-results/**"]
+
+[claude.remap]                   # used on restore when the archive came from another home folder
+"/Users/alice" = "/home/alice"
+
+[grok]
+user_dir = "~/Library/Application Support/Grok/User"
+
+[tui]
+theme = "auto"                   # auto, dark, light, high-contrast, mono
+mouse = true
 ```
 
-Tests never touch your live Cursor storage.
+Environment: `CLAUDE_CONFIG_DIR` (Claude Code's own variable), `CCB_DEFAULT_SOURCE`, `CCB_OUTPUT_DIR`, `CCB_CONFIG`, `CCB_STATE_DIR`, `NO_COLOR`.
+
+## Exit codes
+
+`0` ok · `1` error · `2` usage error (including a 1.x Cursor flag on a Claude command) · `3` verify failed · `4` cancelled · `5` partial (conflicts or live files skipped) · `10` `doctor` found warnings · `130` interrupted.
+
+## Not affiliated
+
+ccb is an independent tool. It is not affiliated with or endorsed by the makers of Claude Code, Grok or Cursor. It reads their local files and never talks to their services.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
-
-© 2026 [NikitaY](https://nikitay.com). No telemetry.
+MIT, see [LICENSE](LICENSE). Changes: [CHANGELOG.md](CHANGELOG.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).

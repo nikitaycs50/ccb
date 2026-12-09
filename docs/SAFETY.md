@@ -1,90 +1,91 @@
-# Safety Model
+# Safety model
 
-> **Applies to ccb 1.x (Cursor).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release.
+ccb works on your only copy of your Claude Code (and Grok/Cursor) context. These are the rules it follows.
 
-`ccb` operates on your only copy of Cursor **context storage**. This document explains safeguards.
+## 1. Reading never changes anything
 
-## WAL and consistent copies
+`backup`, `list`, `verify`, `doctor`, `export` and `browse` (until you act in it) only read. Backups never modify, lock or touch files under `~/.claude`.
 
-Cursor uses SQLite **WAL mode** (`state.vscdb-wal`, `state.vscdb-shm`). A naive file copy of `state.vscdb` alone can capture a **torn or stale** snapshot while Cursor is running.
+## 2. Consistent backups while Claude Code is running
 
-`ccb` never raw-copies live DB files. Instead it uses SQLite **`VACUUM INTO`** on a read-only connection to produce a single consistent `.vscdb` file, then hashes and zips that snapshot.
+- Each file is opened once and read through that handle, so a file replaced by rename during the read is still captured consistently.
+- Transcripts (`.jsonl`) are captured up to their **last complete line**. A line being written at that moment is left out and counted as `tail_trimmed` in the manifest. Every archived transcript therefore ends with a newline, and `verify` checks this.
+- Other files are checked for changes (size and modification time) after reading. If one changed, it is read again, up to three times. A file that never holds still is listed under `skipped` in the manifest and the command exits `5`.
+- Grok/Cursor databases are captured with SQLite `VACUUM INTO`, which is consistent while the app is running.
 
-**Recommendation**: close Cursor before backup/restore when possible. Backup proceeds with a warning if Cursor is running; restore offers to quit automatically.
+## 3. Archives are verified
 
-## Never mutates source on read paths
+Every file is hashed (BLAKE3) while it is written. After the archive is finished, ccb reads it back and checks every hash unless you pass `--no-verify`. Archives are written to a temporary name and renamed when complete, so a crash never leaves a half-written archive with a real name. A `.sha256` sidecar lets you check the archive with standard tools.
 
-| Command | Touches live Cursor storage? |
-|---------|------------------------------|
-| `backup` | Read-only (SQLite snapshot) |
-| `list` | Read-only (zip manifest) |
-| `verify` | Read-only (extract to temp) |
-| `restore` | **Writes** (with safety net) |
-| `clean` | **Deletes** workspace dirs (with backup-first default) |
-| `browse` | Read-only until delete; then **Deletes** selected workspace dirs (same safeguards as `clean`) |
+`ccb verify` checks: every zstd frame, every file's hash against the manifest, that the manifest matches the tar contents, and (unless `--fast`) that every transcript line is valid JSON. For Grok zips: CRC, SHA-256 from the manifest, `PRAGMA integrity_check` and the expected tables.
 
-## Schema fail-loud
+## 4. Live sessions are never modified
 
-Before writing any backup, `ccb` validates:
+ccb detects running Claude Code sessions from Claude Code's own registry (`~/.claude/sessions/<pid>.json`). It checks that the process is alive and is the same process, not a reused pid, by comparing start times.
 
-- **Global:** `ItemTable` + `cursorDiskKV` with `key`/`value` columns; when non-empty, at least one known context key prefix
-- **Workspace:** `ItemTable` only — `cursorDiskKV` is optional (many old/idle workspaces never created it)
+- **Restore** skips files of running sessions and reports them (exit `5`). `--strict` makes this an error.
+- **Prune** never selects running sessions or their projects.
+- **The TUI** marks them `● live` and refuses to delete them.
 
-If **global** validation fails: clear error, non-zero exit, nothing written.
+## 5. Destructive changes ask first and back up first
 
-If a **workspace** fails validation during a full backup: that workspace is **skipped with a warning**; backup continues with global + remaining workspaces.
+| Operation | Before changing anything |
+|---|---|
+| `restore` | Shows the full plan. Writes `pre-restore-<time>.tar.zst` with every live file it will replace or delete, plus the list of files it will add |
+| `prune` / `clean` | Shows the candidates. Writes `prune-<time>.tar.zst` with everything it will delete |
+| `ccb grok restore` | Verifies every database in the zip first. Writes `pre-restore-<time>.zip` with only the databases it will replace |
+| `ccb grok clean` | One `ccb-clean-<time>-<hash>.zip` per workspace removed (1.x behaviour) |
 
-Optional newer tables (`composerHeaders`) are not required but are included in whole-file backup automatically.
+Skipping the backup (`--no-safety`, `--no-backup-first`, `D` in the TUI) needs an explicit confirmation.
 
-## Restore safety net
+**Confirmations.** Normal prompts accept `-y`. Destructive prompts (overwrite, mirror deletes, deleting without a backup) need you to type `yes`, or `--force` in scripts. Without a terminal, ccb never waits: it exits `2` and names the flag it needs.
 
-Every restore:
+## 6. Journaled changes with rollback
 
-1. Prints full overwrite summary
-2. **Offers** a safety backup of current live state (default Yes) → `pre-restore-<timestamp>.zip` (best-effort; skips missing files). Declining requires an explicit second confirmation. With `-y`, the default Yes is taken.
-3. Validates extracted DBs before replacing live files
-4. Confirms again before overwriting live files
-5. Runs `PRAGMA integrity_check` after write
-6. On any failure → attempts rollback from safety zip (when a safety backup was created)
+Every write to live data goes through a journal in `~/.local/state/ccb/journal/`:
 
-Use `--dry-run` to preview without writing.
+1. New content is written to a temporary file next to the target and renamed into place.
+2. Files that are replaced or deleted are first moved aside (hidden, next to the original) and recorded.
+3. Only when every step has succeeded is the journal committed and the set-aside copies removed.
 
-## Clean / browse safeguards
+If a step fails, or you press Ctrl-C, ccb puts everything back automatically: replaced files return, added files and newly created folders are removed. If the process is killed or the machine loses power, the journal stays open; the next mutating ccb command refuses to run until you run `ccb recover` (roll back, the default) or `ccb recover <id> --resume`.
 
-- **Never touches `globalStorage`**
-- `--backup-first` is **on by default**
-- `--no-backup-first` requires **explicit confirmation even with `-y`** (CLI `clean`; TUI `browse` shows a warning in the confirm dialog)
-- `clean` lists every candidate with project path, last-used date, and size before delete
-- `browse` shows stats and files for the focused workspace; delete requires TUI confirmation (unless `-y`)
+Only one mutating operation runs at a time (a lock in the state directory).
 
-## Threat model
+## 7. Merge never loses data
 
-| Concern | Mitigation |
-|---------|------------|
-| Corrupt backup | SQLite snapshot + integrity_check + zip CRC + manifest SHA-256 |
-| Bad restore | Pre-restore safety zip + rollback |
-| Accidental delete | Confirm prompts; clean backup-first default |
-| Schema drift | Global fail-loud; incomplete workspaces skipped with a warning on full backup |
-| Data exfiltration | No network, no telemetry |
+The default restore mode only adds:
 
-## Privacy
+- missing files are added;
+- a transcript is **extended** only if the live copy is an exact prefix of the archived one;
+- if the live copy is longer (newer) it is kept;
+- if both changed, the live copy is kept and the conflict is reported (or `--on-conflict keep-both` writes the archived copy beside it).
 
-Backup zips contain **full context data** as opaque SQLite BLOBs. Treat archives like sensitive credentials:
+`--mode overwrite` replaces differing files; `--mode mirror` also deletes files that aren't in the archive, within the restored scope only. Both are destructive and covered by the safety archive.
 
-- Encrypt at rest if storing off-machine
-- Do not commit to git or share casually
-- `ccb` does not redact secrets from stored context
+## 8. Undo
 
-## Manual recovery
+- A Claude restore is undone by restoring its safety archive: `ccb restore <pre-restore-…tar.zst>`. ccb recognizes it and puts back the replaced files and removes the files the restore added.
+- A prune is undone by restoring its `prune-…` archive.
+- In the TUI, `u` undoes the last delete or restore.
+- Grok: `ccb grok restore <pre-restore-…zip>`.
 
-If automated rollback fails:
+## 9. Claude Code's own cleanup
 
-```bash
-# Find safety backup
-ls -lt ./ccb-backups/pre-restore-*.zip | head -1
+Claude Code deletes transcripts older than `cleanupPeriodDays` (default 30). ccb can't stop that, but:
 
-# Restore it
-ccb restore ./ccb-backups/pre-restore-<timestamp>.zip -y
-```
+- `ccb doctor` and the TUI (`⏳ 4d`) show what will be deleted soon and whether it's backed up;
+- restore gives old restored transcripts a fresh modification time by default (`--mtime auto`) so they aren't deleted again at Claude Code's next start;
+- `brew services start ccb` or `ccb schedule install` keeps daily backups.
 
-Cursor's own `state.vscdb.backup` file (if present) may be stale — prefer `ccb` archives with verified manifests.
+## 10. Grok / Cursor specifics
+
+- Restore offers to quit the app first. If the app is running and has unsaved changes in its write-ahead log, restore refuses unless you pass `--force`.
+- Stale `-wal`/`-shm` files next to a replaced database are removed (through the journal) so SQLite can't replay old changes onto the restored database.
+- A failed restore rolls back completely, including workspace folders the restore created.
+
+## 11. What ccb does not protect against
+
+- Archives aren't encrypted. Store them like the data they contain (see [SECURITY.md](../SECURITY.md)).
+- A backup on the same disk doesn't survive that disk failing. Point `-o` at another drive, or sync `~/ccb-backups` elsewhere.
+- Changes Claude Code makes between your last backup and a loss.

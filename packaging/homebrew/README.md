@@ -1,15 +1,33 @@
 # packaging/homebrew
 
-> **2.0 plan:** this manual flow is replaced by a CI-rendered formula (completions, man page, `brew services`, caveats) and a `ccb@1` formula for pinning 1.x. See [docs/v2/DISTRIBUTION.md](../../docs/v2/DISTRIBUTION.md).
+Formulas for the `nikitaycs50/homebrew-tap` repository (`brew install nikitaycs50/tap/ccb`). The release workflow publishes them; there's no need to copy them by hand.
 
-Draft formula for the `nikitaycs50/homebrew-tap` repo (`brew install nikitaycs50/tap/ccb`).
+| File | What |
+|---|---|
+| `ccb.rb.tmpl` | Template for `ccb` (stable) and `ccb-beta` (release candidates). Installs the binary, bash/zsh/fish completions and man pages; includes a `brew services` daily backup and the upgrade notice |
+| `ccb@1.rb` | ccb 1.1.2, frozen and deprecated (unmaintained). Copied into the tap on the first stable 2.x release if it isn't there yet |
 
-Regenerate after `make release-dry` (or a CI release):
+## Rendering
 
 ```bash
-./scripts/print-brew-formula.sh > packaging/homebrew/ccb.rb
-# then copy to homebrew-tap:
-#   cp packaging/homebrew/ccb.rb ../homebrew-tap/Formula/ccb.rb
+cargo xtask brew-formula --version 2.0.0 --sums dist/SHA256SUMS --out ccb.rb
+cargo xtask brew-formula --version 2.0.0-rc.1 --sums dist/SHA256SUMS --beta --out ccb-beta.rb
 ```
 
-Do not install from this path with Homebrew directly — use the tap.
+`SHA256SUMS` must list all four tarballs (`ccb-{aarch64,x86_64}-apple-darwin.tar.xz`, `ccb-{aarch64,x86_64}-unknown-linux-musl.tar.xz`). Rendering fails if one is missing or a placeholder is left.
+
+## Testing a formula locally
+
+`brew style` only works on formulas inside a tap, so use a throwaway one:
+
+```bash
+make release-dry
+brew tap-new --no-git local/ccbtest
+# render with a file:// URL for the host tarball, then copy it into
+#   $(brew --repository)/Library/Taps/local/homebrew-ccbtest/Formula/
+brew style local/ccbtest/ccb-beta && brew audit --strict local/ccbtest/ccb-beta
+brew install local/ccbtest/ccb-beta && brew test ccb-beta
+brew uninstall ccb-beta && brew untap local/ccbtest
+```
+
+CI's `packaging` job does the same on every push (see `.github/workflows/ci.yml`).

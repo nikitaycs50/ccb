@@ -1,47 +1,68 @@
-# What `ccb` backs up (scope)
+# Scope: what ccb backs up
 
-> **Applies to ccb 1.x (Cursor).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release.
+## Claude Code
 
-**Cursor Context Backup** operates on **context storage** — the composer/agent state Cursor persists in local SQLite files. Context is more than chat: it includes conversations, agent state, checkpoints, and related artifacts stored inside the database.
+Root: `--claude-dir`, otherwise `$CLAUDE_CONFIG_DIR`, otherwise `~/.claude`. Paths below are relative to it.
 
-`ccb` takes **whole-file snapshots** (`VACUUM INTO`) of those databases. It moves opaque bytes; it does not parse, search, or export individual messages.
+### Context (always, unless narrowed with `-p`, `-s`, `--since`, `--only`)
 
-See [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md) for zip layout and [HOW-TO.md](HOW-TO.md) for usage.
+| Path | Kind (`--only`) | What it is |
+|---|---|---|
+| `projects/<encoded>/<session>.jsonl` | `transcripts` | Session transcripts |
+| `projects/<encoded>/<session>/subagents/*.jsonl`, `*.meta.json` | `transcripts` | Subagent transcripts |
+| `projects/<encoded>/<session>/tool-results/…` | `transcripts` | Large tool outputs stored beside the transcript |
+| `projects/<encoded>/<session>/…` (other) | `transcripts` | Other per-session files |
+| `projects/<encoded>/memory/…` | `memory` | Project memory |
+| `projects/<encoded>/*` (other files) | — | Other per-project files (included with the project unless `--only` is used) |
+| `file-history/<session>/…` | `file-history` (or `checkpoints`) | Checkpoints for rewind |
+| `history.jsonl` | `history` | Prompt history |
+| `todos/*.json` | `todos` | Todo lists |
+| `plans/…` | `plans` | Plans |
+| `paste-cache/…` | `paste-cache` | Pasted content |
+| `session-env/<session>/…` | `session-env` | Per-session environment |
 
-## What “context” means
+`<encoded>` is the project path with every character outside `[A-Za-z0-9]` replaced by `-` (for example `/Users/alice/src/app` → `-Users-alice-src-app`). Claude Code uses the same encoding.
 
-| Store | Path | Role |
-|-------|------|------|
-| **Global context store** | `globalStorage/state.vscdb` | Bulk of context — often multi-GB (`composerData`, `bubbleId`, `checkpointId`, `agentKv`, …) |
-| **Workspace index** | `workspaceStorage/<hash>/state.vscdb` | Per-project thread index — context won't appear in the UI without it |
-| **Project mapping** | `workspaceStorage/<hash>/workspace.json` | Maps storage hash → project folder |
+### Config (opt-in: `--with-config` or `--only config`)
 
-A full default backup includes global + all workspace stores. Both global and workspace DBs are needed for a usable restore.
+`settings.json`, `CLAUDE.md`, `keybindings.json`, `statusline.sh`, and the `agents/`, `commands/`, `skills/`, `output-styles/` and `hooks/` folders. From `plugins/`, only the `*.json` files (installed plugins and marketplaces), not the downloaded plugin code.
 
-## Included
+### App state (opt-in: `--with-app-state`)
 
-Everything Cursor wrote into the snapshotted SQLite files:
+`~/.claude.json` (outside `~/.claude`), stored as `app-state/claude.json`. **Redacted by default:** `oauthAccount`, `userID`, `machineID`, `primaryApiKey`, `customApiKeyResponses`, and the `env` and `headers` of every MCP server (global and per project) are removed. `--no-redact` keeps them and asks you to confirm.
 
-- Composer threads and message bubbles
-- Agent state and checkpoints (`agentKv`, `checkpointId`, …)
-- Request context and in-thread code diffs (`messageRequestContext`, `codeBlockDiff`, …)
-- Any other tables/keys in those DBs (e.g. `composerHeaders`) — whole-file backup, no parsing
+### Never backed up
 
-Data embedded as BLOBs inside `state.vscdb` (including attachments stored in the database) is included automatically.
+| What | Why |
+|---|---|
+| Any file named `.credentials.json`, `*.key`, `*.pem`, or whose name contains `credential` or `token` | Secrets. This can't be overridden, not even with `--include` |
+| `sessions/` | Running-session registry (pids); meaningless on restore |
+| `statsig/`, `telemetry/`, `cache/`, `debug/`, `shell-snapshots/`, `ide/`, `daemon/`, `downloads/`, `backups/`, `jobs/`, `state/`, `feedback/` | Caches, logs and runtime state |
+| `stats-cache.json`, `.last-cleanup`, `.last-update-result.json`, `mcp-needs-auth-cache.json` | Caches |
+| `plugins/cache/`, `plugins/marketplaces/`, `plugins/repos/` | Downloaded code; reinstall from the marketplace |
+| `.DS_Store`, ccb's own temporary files | Noise |
+| Symlinks | Recorded as skipped in the manifest, not followed |
 
-## Not included
+**Unknown top-level entries** (something a newer Claude Code added) are not backed up, but `backup` and `doctor` list them, and the manifest records them under `unknown_top_level`. Add them with `--include GLOB`. `--exclude GLOB` removes anything matched (paths relative to the Claude directory).
 
-`ccb` does **not** back up:
+### Live sessions
 
-- Project source code, git state, terminals, or open editors
-- `.cursor/rules`, skills, MCP config, or general editor settings (these live outside the snapshotted files)
-- Other files under `globalStorage/` besides `state.vscdb`
-- Other files in workspace folders besides `state.vscdb` and `workspace.json`
-- Attachments stored as **separate on-disk files** outside the database
+Transcripts of running sessions are backed up up to their last complete line. Nothing under `~/.claude` is modified by `backup`, `list`, `verify`, `doctor`, `export` or `browse` (unless you act in the TUI).
 
-## Attachments
+## Grok / Cursor
 
-- **In the database** (BLOBs/refs in SQLite): included in backup.
-- **Separate files on disk** (cache dirs, upload folders): **not** copied by `ccb` today.
+Unchanged from 1.x. In the `User` directory (see [HOW-TO](HOW-TO.md#grok-and-cursor)):
 
-After restore, attachments work only if Cursor can resolve them from what is in the DB or from paths that still exist on disk.
+| Path | Backed up |
+|---|---|
+| `globalStorage/state.vscdb` | Yes (as a consistent SQLite snapshot) |
+| `workspaceStorage/<hash>/state.vscdb` | Yes |
+| `workspaceStorage/<hash>/workspace.json` | Yes (it maps the workspace to its project folder) |
+| `-wal` / `-shm` files, other files in `workspaceStorage/<hash>/` | No |
+| Settings, extensions, keybindings, snippets | No (use the app's settings sync) |
+
+## Not in scope
+
+- Claude Desktop, the Claude web app, or any server-side data.
+- Your project source code (`file-history` holds Claude Code's checkpoints of edited files, not your repository).
+- Encryption. Archives aren't encrypted; see [SECURITY.md](../SECURITY.md).
