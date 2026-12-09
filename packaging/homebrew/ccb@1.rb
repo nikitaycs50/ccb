@@ -1,11 +1,13 @@
-# Pinned 1.x formula (DISTRIBUTION.md §4.1). Copy to Formula/ccb@1.rb in the tap.
+# Frozen 1.x formula (docs/VERSIONING.md). The release workflow copies it into the
+# tap on the first stable 2.x release. 1.x is no longer maintained.
 class CcbAT1 < Formula
   desc "Backup and restore Cursor context storage"
   homepage "https://github.com/nikitaycs50/ccb"
-  version "1.1.2"
   license "MIT"
 
   keg_only :versioned_formula
+
+  deprecate! date: "2027-12-31", because: :unmaintained
 
   on_macos do
     on_arm do
@@ -35,7 +37,8 @@ class CcbAT1 < Formula
 
   def caveats
     <<~EOS
-      ccb@1 is the 1.x line (Cursor only), kept for 12 months after 2.0.0.
+      ccb@1 is ccb 1.1.2 (Cursor only). It is no longer maintained and will be
+      removed after 2027-12-31. ccb 2.x does everything 1.x did: ccb grok …
       Run it as:   $(brew --prefix ccb@1)/bin/ccb
       Or link it:  brew unlink ccb && brew link --force ccb@1
       ccb 2.x reads 1.x backups: ccb grok list|verify|restore <zip>

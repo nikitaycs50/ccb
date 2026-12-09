@@ -74,7 +74,7 @@ Release-level files: `SHA256SUMS` (covering all tarballs), `ccb-installer.sh` (c
 Decisions:
 
 - **cargo-dist builds; our own template writes the formula.** cargo-dist's built-in Homebrew publisher produces a basic formula. We need completions, man pages, a `service` block, `caveats` and a richer `test`. `xtask brew-formula` renders `packaging/homebrew/ccb.rb.tmpl`, replacing `scripts/print-brew-formula.sh`. In M5, check whether cargo-dist's formula customization now covers these; if it does, switch to the built-in publisher.
-- **Which workflow runs depends on the tagged tree.** GitHub runs the workflow file from the tagged commit. A `v1.1.x` tag on `release/1.x` therefore still runs the Go release workflow, and a `v2.x` tag on `main` runs the Rust one. No conditional logic is needed.
+- **One workflow.** 1.x is unmaintained, so there are no 1.x tags to build; every `v*` tag runs the Rust workflow. Prerelease tags (`vX.Y.Z-rc.N`) stamp the tag's version into the build without a `Cargo.toml` change and publish `ccb-beta`.
 - **Release notes:** `docs/RELEASE-vX.Y.Z.md` if present, otherwise the CHANGELOG section (same rule as 1.x).
 - **Secrets:** `HOMEBREW_TAP_TOKEN` (a fine-grained PAT, or a GitHub App with `contents:write` on the tap only). Nothing else.
 
@@ -158,7 +158,7 @@ end
 
 ### 4.1 `ccb@1` (pin 1.x)
 
-`Formula/ccb@1.rb` is generated once from the existing 1.1.2 formula (`packaging/homebrew/ccb.rb`): `keg_only :versioned_formula`, same URLs and SHAs as 1.1.2, and caveats explaining that it can be run as `$(brew --prefix ccb@1)/bin/ccb` or linked with `brew link --force ccb@1` (after `brew unlink ccb`). If L19 is confirmed, a 1.1.3 with the WAL fix is released to `ccb@1` (TRD §4.5.4). The formula is kept for 12 months after 2.0.0, then deprecated with `deprecate! date:, because: :unmaintained`.
+`packaging/homebrew/ccb@1.rb` pins 1.1.2: `keg_only :versioned_formula`, the 1.1.2 URLs and SHAs, `deprecate! date: "2027-12-31", because: :unmaintained`, and caveats explaining that it can be run as `$(brew --prefix ccb@1)/bin/ccb` or linked with `brew link --force ccb@1` (after `brew unlink ccb`). The release workflow copies it into the tap on the first stable 2.x release. It is frozen: 1.x gets no further releases (D13).
 
 ### 4.2 Pre-releases
 
@@ -194,17 +194,16 @@ A **thin `Makefile`** is kept with the 1.x targets (`build`, `install`, `test`, 
 | `packaging` | `dist plan`; render the formula; `brew style` + `brew audit`; `brew install --build-from-source` on macOS and in the Linux brew container; `brew test` |
 | `msrv` | Build on the pinned MSRV |
 
-## 7. Repository transition (no code yet; the sequence for when work starts)
+## 7. Repository transition (done)
 
-1. Create `release/1.x` from tag `v1.1.2`. 1.x fixes (for example the L19 WAL fix) land there and ship as `v1.1.x` to the `ccb` formula until 2.0.0 is out, then to `ccb@1`.
-2. Create the `v2` branch from `main`. Move the Go tree out (`cmd/`, `internal/`, `test/`, `go.mod`, `go.sum`, Go `Makefile` targets, `scripts/*.sh`) and add the Cargo workspace (TRD §4.1). Keep `docs/`, `images/`, `packaging/`, `LICENSE` and the root docs.
-3. Merge `v2` into `main` at `v2.0.0-beta.1` (beta formula). `main` then means 2.x.
-4. At 2.0.0, rewrite and archive the docs (PRD §16), publish the `ccb` formula, and add `ccb@1`.
+1. ~~`release/1.x` branch~~ Dropped (D13): 1.x is unmaintained. Its source stays at tag `v1.1.2`.
+2. The `v2` branch replaced the Go tree (`cmd/`, `internal/`, `test/`, `go.mod`, `go.sum`, `scripts/print-brew-formula.sh`, the manual formula) with the Cargo workspace (TRD §4.1). 1.x docs moved to `docs/v1/`; `MIGRATION.md` was promoted to `docs/`.
+3. `v2` merges into `main`; `main` then means 2.x. A `v2.0.0-rc.1` tag exercises the whole pipeline through `ccb-beta` before `v2.0.0`.
 
 ## 8. Checklist for 2.0.0 release day
 
-- [ ] `cargo set-version 2.0.0`; CHANGELOG `[2.0.0]` with **Breaking**, **Added**, **Changed** and **Fixed (Grok)** sections; `docs/RELEASE-v2.0.0.md`
-- [ ] Docs rewrite merged (README, HOW-TO, SCOPE, SAFETY, ARCHIVE-FORMAT, MIGRATION promoted to `docs/MIGRATION.md`, 1.x docs moved to `docs/v1/`)
+- [x] Version 2.0.0 in `Cargo.toml`; CHANGELOG `[2.0.0]` with **Breaking**, **Added**, **Changed** and **Fixed (Grok)** sections; `docs/RELEASE-v2.0.0.md`
+- [x] Docs rewrite (README, HOW-TO, SCOPE, SAFETY, ARCHIVE-FORMAT, MIGRATION promoted to `docs/MIGRATION.md`, 1.x docs moved to `docs/v1/`)
 - [ ] `ccb@1` formula present in the tap
 - [ ] Tag `v2.0.0`; the release workflow is green, including the smoke job on all 4 targets
 - [ ] Upgrade path verified manually: `brew install nikitaycs50/tap/ccb` (1.1.2) → `brew upgrade ccb` shows the caveats → `ccb grok list ~/old/ccb-backups` works → `ccb browse` opens

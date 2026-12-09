@@ -49,10 +49,10 @@ class {{class}} < Formula
       ccb 2.0 (Claude Context Backup) is a rewrite that targets Claude Code by default.
         Grok / Cursor users:   ccb grok backup | restore | list | verify | clean | prune | browse
         Keep 1.x behaviour:    set default_source = "grok" in ~/.config/ccb/config.toml
-        Pin 1.x instead:       brew install nikitaycs50/tap/ccb@1
+        Need 1.x (unmaintained): brew install nikitaycs50/tap/ccb@1
       Backups now default to ~/ccb-backups/<source>/ (1.x used ./ccb-backups).
       Daily Claude Code backups:  brew services start {{formula}}
-      Upgrade guide: https://github.com/nikitaycs50/ccb/blob/main/docs/v2/MIGRATION.md
+      Upgrade guide: https://github.com/nikitaycs50/ccb/blob/main/docs/MIGRATION.md
     EOS
   end
 

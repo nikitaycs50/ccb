@@ -78,6 +78,7 @@ pub enum Cmd {
     Recover(RecoverArgs),
     /// Print version
     Version {
+        /// Print as JSON
         #[arg(long)]
         json: bool,
     },
@@ -241,10 +242,13 @@ pub struct RestoreArgs {
     /// merge (default, never loses data) · overwrite · mirror (also deletes)
     #[arg(long, value_enum, default_value = "merge")]
     pub mode: ModeArg,
+    /// Only these projects from the archive (path, name, encoded dir); repeatable
     #[arg(short, long, value_name = "SEL")]
     pub project: Vec<String>,
+    /// Only these sessions (id or unique prefix); repeatable
     #[arg(short, long, value_name = "ID")]
     pub session: Vec<String>,
+    /// Only these kinds (transcripts, memory, file-history, history, …)
     #[arg(long, value_name = "KIND")]
     pub only: Vec<String>,
     /// Move projects: OLD=NEW path prefix (repeatable)
@@ -256,6 +260,7 @@ pub struct RestoreArgs {
     /// Also rewrite "cwd" inside restored transcripts
     #[arg(long)]
     pub rewrite_cwd: bool,
+    /// When live and archived copies have both changed: skip (keep live), keep-both, overwrite
     #[arg(long, value_enum, default_value = "skip")]
     pub on_conflict: ConflictArg,
     /// auto (refresh files Claude Code would delete) · preserve · touch
@@ -386,8 +391,10 @@ pub enum ToolsArg {
 pub struct ExportArgs {
     /// SESSION-ID (live) or ARCHIVE:SESSION-ID
     pub session: String,
+    /// Markdown (readable) or JSON (normalized messages)
     #[arg(long, value_enum, default_value = "md")]
     pub format: ExportFormat,
+    /// Tool calls: full (inputs and outputs), summary (one line each), none
     #[arg(long, value_enum, default_value = "summary")]
     pub tools: ToolsArg,
     /// Include thinking blocks
@@ -430,26 +437,33 @@ pub struct GrokSel {
 pub struct GrokBackupArgs {
     #[command(flatten)]
     pub sel: GrokSel,
+    /// Back up global storage only
     #[arg(long)]
     pub global_only: bool,
+    /// Back up one workspace (hash or project path)
     #[arg(short = 'w', long = "workspace", value_name = "SEL")]
     pub workspace: Option<String>,
     /// Reveal the archive in Finder (macOS)
     #[arg(long)]
     pub reveal: bool,
+    /// Do not reveal the archive (1.x compatibility; the default)
     #[arg(long)]
     pub no_reveal: bool,
 }
 
 #[derive(Args, Debug, Clone)]
 pub struct GrokRestoreArgs {
+    /// Zip file, or a directory (newest ccb-*.zip)
     pub archive: PathBuf,
     #[command(flatten)]
     pub sel: GrokSel,
+    /// Restore global storage only
     #[arg(long)]
     pub global_only: bool,
+    /// Restore one workspace (hash or project path)
     #[arg(short = 'w', long = "workspace", value_name = "SEL")]
     pub workspace: Option<String>,
+    /// Do not offer to quit Grok/Cursor before restoring
     #[arg(long)]
     pub no_auto_close: bool,
 }
@@ -461,10 +475,13 @@ pub struct GrokCleanArgs {
     /// 3m, 6m, 12m or Nd (required)
     #[arg(long, value_name = "DUR", required = true)]
     pub older_than: String,
+    /// Also match workspaces whose project folder is missing (OR)
     #[arg(long)]
     pub missing_only: bool,
+    /// Back up each workspace before deleting (default)
     #[arg(long, overrides_with = "no_backup_first")]
     pub backup_first: bool,
+    /// Delete without a backup (asks for confirmation)
     #[arg(long)]
     pub no_backup_first: bool,
 }
@@ -473,14 +490,19 @@ pub struct GrokCleanArgs {
 pub struct GrokPruneArgs {
     #[command(flatten)]
     pub sel: GrokSel,
+    /// Workspaces whose project folder no longer exists
     #[arg(long)]
     pub missing_only: bool,
+    /// Last used longer ago than DUR (e.g. 90d, 6m)
     #[arg(long, value_name = "DUR")]
     pub older_than: Option<String>,
+    /// Bigger than SIZE (e.g. 200mb)
     #[arg(long, value_name = "SIZE")]
     pub larger_than: Option<String>,
+    /// Match ANY criterion instead of ALL
     #[arg(long)]
     pub any: bool,
+    /// Delete without a backup (asks for confirmation)
     #[arg(long)]
     pub no_backup_first: bool,
 }
@@ -489,6 +511,7 @@ pub struct GrokPruneArgs {
 pub struct GrokBrowseArgs {
     #[command(flatten)]
     pub sel: GrokSel,
+    /// Start filtered to workspaces whose folder is missing
     #[arg(long)]
     pub missing_only: bool,
 }

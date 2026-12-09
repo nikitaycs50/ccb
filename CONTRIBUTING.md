@@ -1,46 +1,71 @@
 # Contributing
 
-> **Heads-up:** ccb 2.0 will be a Rust rewrite (Cargo workspace, `cargo nextest`, cargo-dist). See [docs/v2/TRD.md](docs/v2/TRD.md). Until the `v2` branch lands, the Go instructions below apply.
-
-Thanks for your interest in **Cursor Context Backup (`ccb`)**.
+Thanks for your interest in **ccb — Claude Context Backup**.
 
 ## Requirements
 
-- Go 1.22+
-- macOS or Linux (tests use fake Cursor `User` directories — they never touch your live Cursor storage)
+- Rust stable (rustup installs it from `rust-toolchain.toml`), with `rustfmt` and `clippy`
+- macOS or Linux
+- Optional: `cargo-deny` (`cargo install cargo-deny`) for the dependency check, and Homebrew to test the formula
+
+Tests use synthetic `~/.claude` folders and fake Grok/Cursor `User` folders in temporary directories. They never touch your real data.
 
 ## Build and test
 
 ```bash
-make build      # produces bin/ccb
-make test       # unit + integration tests
-make test-e2e   # CLI smoke tests (requires build)
+make build        # debug build → target/debug/ccb
+make test         # cargo test --workspace
+make lint         # cargo fmt --check + clippy -D warnings
+make test-e2e     # end-to-end: Claude backup/restore/prune, Grok compatibility, TUI
 ```
 
-Run the full suite before opening a pull request:
+Before a pull request: `make lint && make test`.
+
+**1.x compatibility tests.** Some tests check that ccb 1.x and 2.x read each other's Grok zips. They run only when `CCB1_BIN` points at a 1.x binary:
 
 ```bash
-make test && make test-e2e
+curl -LO https://github.com/nikitaycs50/ccb/releases/download/v1.1.2/ccb-darwin-arm64   # or ccb-linux-amd64, …
+chmod +x ccb-darwin-arm64
+CCB1_BIN=$PWD/ccb-darwin-arm64 make test-e2e
 ```
+
+**Try it on fake data:**
+
+```bash
+make fixture OUT=/tmp/claude-fixture           # synthetic ~/.claude: projects, sessions, memory, …
+cargo run -p ccb-cli -- --claude-dir /tmp/claude-fixture doctor
+cargo run -p ccb-cli -- --claude-dir /tmp/claude-fixture browse
+```
+
+`cargo xtask gen-fixture --out DIR --projects 40 --sessions 25 --lines 400 --seed 7` makes a bigger one for performance work.
 
 ## Project layout
 
-- `cmd/ccb/` — CLI entrypoint (Cobra)
-- `internal/` — backup, restore, browse, workspaces, schema, archive, UI, etc.
-- `docs/` — user and safety documentation
-- `test/e2e/` — end-to-end CLI tests
+| Path | What |
+|---|---|
+| `crates/ccb-core` | Shared: archive format (tar + zstd frames), hashing, consistent snapshots, journal, lock, config, paths, events |
+| `crates/ccb-claude` | Claude Code: scan, index, backup, restore, verify, prune, doctor, export, live-session detection |
+| `crates/ccb-grok` | Grok / Cursor: detection, SQLite snapshots, 1.x-compatible zips, restore, clean, prune |
+| `crates/ccb-tui` | `ccb browse` (ratatui + crossterm) |
+| `crates/ccb-cli` | The `ccb` binary: arguments (clap), output, prompts |
+| `xtask` | Dev tasks: completions and man pages, Homebrew formula rendering, fixtures |
+| `packaging/homebrew` | Formula template and the frozen `ccb@1` formula |
+| `docs/` | User docs; `docs/v2/` design docs; `docs/v1/` archived 1.x docs |
 
-TUI (`ccb browse`) uses [bubbletea](https://github.com/charmbracelet/bubbletea). Test via model unit tests and non-TTY e2e smoke — no interactive terminal in CI.
+Design and rationale: [docs/v2/TRD.md](docs/v2/TRD.md). TUI behaviour: [docs/v2/TUI.md](docs/v2/TUI.md).
 
-## Versioning and releases
+## Guidelines
 
-See [docs/VERSIONING.md](docs/VERSIONING.md) for semver bumps (`make bump-patch|minor|major`).
+- Library crates return `ccb_core::Error`, which maps to the documented exit codes, and never print. Output belongs to `ccb-cli` and `ccb-tui`, which listen to progress events.
+- Anything that changes live data goes through `ccb_core::journal`, so it can roll back, and holds the mutate lock.
+- Never write to files of running Claude Code sessions.
+- The TUI is tested headlessly with ratatui's `TestBackend` (`crates/ccb-tui/src/tests.rs`). Add a test when you change a screen or a key.
+- When behaviour or flags change, update `docs/HOW-TO.md` and the clap help text; man pages and completions are generated from it.
+- Don't commit archives, `ccb-backups/`, `dist/` or `target/`.
 
-## Pull requests
+## Releases
 
-- Keep changes focused; match existing Go style and error-handling patterns
-- Update docs when behavior or flags change
-- Do not commit backup zips, logs, or local `ccb-backups/` output
+See [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## License
 

@@ -1,115 +1,70 @@
-# Versioning
+# Versioning and releases
 
-> **Applies to ccb 1.x (Go).** From 2.0 the version source moves to `Cargo.toml` and releases are built by cargo-dist, which pushes the Homebrew formula automatically. See [v2/DISTRIBUTION.md §5](v2/DISTRIBUTION.md#5-versioning-20-onwards). The 1.x process below still applies to `release/1.x`.
+## Semantic versioning
 
-`ccb` uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
+| Bump | Example | When |
+|---|---|---|
+| **patch** | 2.0.0 → 2.0.1 | Bug fixes, docs, packaging |
+| **minor** | 2.0.1 → 2.1.0 | New commands or flags, new optional manifest fields, TUI features |
+| **major** | 2.1.0 → 3.0.0 | Breaking CLI changes, archive `format_version` that older ccb can't read, dropped platforms |
 
-## Source of truth
+Archives carry their own `format_version` (see [ARCHIVE-FORMAT.md](ARCHIVE-FORMAT.md)); it changes independently of the app version.
 
-| File | Role |
-|------|------|
-| [`VERSION`](../VERSION) | **Canonical version** — read by Makefile and CI |
-| [`internal/version/version.go`](../internal/version/version.go) | Fallback for `go run` / `go test`; kept in sync by bump script |
-| Build (`make build`) | Injects `VERSION` into the binary via `-ldflags` |
+## Where the version lives
 
-Runtime version (what users see):
-
-```bash
-ccb version
-# ccb 1.0.0
-# Copyright (c) 2026 NikitaY (https://nikitay.com)
-```
-
-Backup archives record `tool_version` in `manifest.json` from the same value.
-
-## When to bump
-
-| Bump | Example | Use when |
-|------|---------|----------|
-| **patch** | 1.0.0 → 1.0.1 | Bug fixes, docs, internal refactors — no behavior change |
-| **minor** | 1.0.0 → 1.1.0 | New flags/commands, safer defaults, notable improvements — backward compatible |
-| **major** | 1.0.0 → 2.0.0 | Breaking CLI changes, archive format breaks, dropped OS support |
-
-## How to bump
+The single source is `version` under `[workspace.package]` in `Cargo.toml`. All crates inherit it; `ccb version`, the man pages and archive manifests read it at build time. `VERSION` at the repo root is a plain-text mirror for scripts.
 
 ```bash
-# Patch release (default for fixes)
-make bump-patch
-
-# Minor release (new features)
-make bump-minor
-
-# Major release (breaking changes)
-make bump-major
-
-# Show current version
-make version
+make version        # print it
+make bump-patch     # or bump-minor / bump-major: edits Cargo.toml, VERSION and Cargo.lock
 ```
 
-Or run the script directly:
+## Release flow
 
-```bash
-chmod +x scripts/bump-version.sh   # once
-./scripts/bump-version.sh patch
-```
-
-The script updates:
-
-1. `VERSION`
-2. `internal/version/version.go` (`var Version = "…"`)
-
-Then rebuild and commit:
-
-```bash
-make build
-git add VERSION internal/version/version.go
-git commit -m "chore: bump version to $(cat VERSION)"
-```
-
-## Release checklist
-
-1. `make test`
-2. `make bump-patch` (or minor/major); commit `VERSION` + `internal/version/version.go`
-3. Append a section to [`CHANGELOG.md`](../CHANGELOG.md); optional `docs/RELEASE-vX.Y.Z.md`
-4. Tag and push (CI publishes binaries):
-
+1. Bump the version on `main`, add a `## [X.Y.Z]` section to `CHANGELOG.md`, and optionally write `docs/RELEASE-vX.Y.Z.md` (used as the GitHub release notes; otherwise the changelog is used).
+2. Commit, then tag and push:
    ```bash
-   git tag "v$(cat VERSION)"
-   git push origin main "v$(cat VERSION)"
+   git tag -a vX.Y.Z -m "ccb X.Y.Z"
+   git push origin vX.Y.Z
    ```
+3. `.github/workflows/release.yml` then:
+   - checks that the tag matches `Cargo.toml`;
+   - builds `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`, running the tests on each native runner;
+   - packages `ccb-<target>.tar.xz` (binary, completions, man pages, README, LICENSE, CHANGELOG) plus the raw binaries under their 1.x names (`ccb-darwin-arm64`, …) and `SHA256SUMS`;
+   - creates the GitHub Release;
+   - renders `Formula/ccb.rb` from `packaging/homebrew/ccb.rb.tmpl`, lints it (`brew style`, `brew audit --strict`) and pushes it to `nikitaycs50/homebrew-tap`;
+   - installs it with Homebrew on macOS (arm64 and Intel) and Linux (x86_64 and arm64) and runs `brew test`.
 
-   Local dry-run only: `make release-dry` (builds `dist/` + `SHA256SUMS`, no upload).
+The tap push uses the `HOMEBREW_TAP_TOKEN` repository secret: a fine-grained GitHub token limited to `nikitaycs50/homebrew-tap` with **Contents: read and write**. Renew it before it expires.
 
-5. Wait for [`.github/workflows/release.yml`](../.github/workflows/release.yml) to attach:
-   - `ccb-darwin-arm64`, `ccb-darwin-amd64`
-   - `ccb-linux-arm64`, `ccb-linux-amd64`
-   - `SHA256SUMS`
+## Release candidates
 
-6. Update the Homebrew tap formula:
+Tag `vX.Y.Z-rc.N` (or `-beta.N`) **without** changing `Cargo.toml`, as long as `Cargo.toml` says `X.Y.Z`. The workflow stamps the tag's version into the build, creates a GitHub **pre-release** and publishes `Formula/ccb-beta.rb` instead of `ccb.rb`, so stable users are unaffected:
 
-   ```bash
-   make release-dry   # if you need local SHA256SUMS
-   ./scripts/print-brew-formula.sh > /path/to/homebrew-tap/Formula/ccb.rb
-   # commit + push nikitaycs50/homebrew-tap
-   ```
+```bash
+git tag -a v2.1.0-rc.1 -m "ccb 2.1.0-rc.1" && git push origin v2.1.0-rc.1
+brew install nikitaycs50/tap/ccb-beta      # conflicts with ccb: brew unlink ccb first
+```
 
-7. Smoke-test:
+Release notes for an rc come from `docs/RELEASE-vX.Y.Z-rc.N.md`, then `docs/RELEASE-vX.Y.Z.md`, then the changelog.
 
-   ```bash
-   brew update && brew upgrade ccb   # or: brew reinstall nikitaycs50/tap/ccb
-   ccb version
-   brew test nikitaycs50/tap/ccb
-   ```
+## Local dry run
 
-## Homebrew tap
+```bash
+make release-dry                              # host tarball + SHA256SUMS in dist/
+make formula SUMS=dist/SHA256SUMS             # render the formula (needs all four sums for a real release)
+```
 
-Install path for users: `brew install nikitaycs50/tap/ccb`.
+CI's `packaging` job installs a formula built from the local tarball through a throwaway tap on every push, so formula breakage shows up before a release.
 
-After each release, bump `version`, four `url`s, and four `sha256`s in [`nikitaycs50/homebrew-tap`](https://github.com/nikitaycs50/homebrew-tap) `Formula/ccb.rb`. Use `./scripts/print-brew-formula.sh` (needs `dist/SHA256SUMS`) to regenerate the file.
+## Homebrew formulas
 
-A checked-in draft lives at [`packaging/homebrew/ccb.rb`](../packaging/homebrew/ccb.rb) for copy/paste into the tap.
+| Formula | What |
+|---|---|
+| `ccb` | Current stable release |
+| `ccb-beta` | Latest release candidate (when one exists) |
+| `ccb@1` | ccb 1.1.2, frozen and unmaintained (deprecated; removed after 2027-12-31). For users who need 1.x behaviour |
 
-## CI
+## 1.x
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — test + cross-compile matrix on push/PR
-- [`.github/workflows/release.yml`](../.github/workflows/release.yml) — on `v*` tags: test, `make cross`, checksums, GitHub Release assets
+ccb 1.x (Go) is no longer maintained. Its source is at tag `v1.1.2`, and its docs are archived in [docs/v1/](v1/README.md).

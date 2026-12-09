@@ -5,9 +5,9 @@
 | **Status** | Draft for review. No code has been written yet. |
 | **Date** | 2026-12-09 |
 | **Product doc** | [PRD.md](PRD.md); requirement IDs (B1, R7, S3, …) refer to it |
-| **Related** | [TUI.md](TUI.md) (TUI spec, which overrides §14 for details) · [DISTRIBUTION.md](DISTRIBUTION.md) (§22 detail) · [MIGRATION.md](MIGRATION.md) |
+| **Related** | [TUI.md](TUI.md) (TUI spec, which overrides §14 for details) · [DISTRIBUTION.md](DISTRIBUTION.md) (§22 detail) · [MIGRATION.md](../MIGRATION.md) |
 | **Priorities** | As in the PRD: P0/P1 ship in 2.0.0, P2 = 2.1+, P3 = later |
-| **Reference implementation** | ccb 1.1.2 (Go) in this repository: `cmd/ccb`, `internal/*`. It is removed from `main` when 2.0 lands and stays on the `release/1.x` branch. |
+| **Reference implementation** | ccb 1.1.2 (Go) in this repository: `cmd/ccb`, `internal/*`. It is removed from `main` when 2.0 lands; its source stays at tag `v1.1.2`. 1.x is not maintained. |
 
 ---
 
@@ -194,7 +194,7 @@ Claude Code deletes transcripts whose *last activity* is older than `cleanupPeri
 
 ### 4.1 Cargo workspace
 
-The 2.0 code lives in the same repository. On the `v2` branch, the Go tree (`cmd/`, `internal/`, `go.mod`, `Makefile`) is replaced by the Cargo workspace below. Go 1.x continues on `release/1.x` for critical fixes only.
+The 2.0 code lives in the same repository. On the `v2` branch, the Go tree (`cmd/`, `internal/`, `go.mod`, `Makefile`) is replaced by the Cargo workspace below. Go 1.x is not maintained after 2.0; its source stays at tag `v1.1.2`.
 
 ```
 ccb/                                   (repo root, github.com/nikitaycs50/ccb)
@@ -334,7 +334,7 @@ If both Grok and Cursor dirs exist, use Grok, print a one-line notice naming the
 | `grok clean` | `--older-than` required, OR with `--missing-only`, backup-first default, required confirm for `--no-backup-first` | Kept for compatibility, with a notice suggesting `grok prune` (AND semantics, optional criteria) |
 | `grok browse` | Workspace list + details + files; sort, filter, select, delete | Runs inside the new TUI (Grok tab); same keys |
 
-L19 is new, found while reviewing 1.x for this TRD: 1.x `atomicReplace` swaps `state.vscdb` but leaves any `state.vscdb-wal` / `-shm` in place. If Cursor crashed or was still running, SQLite could replay a WAL that belongs to the *old* database onto the restored file. The 2.0 restore therefore requires the target's WAL to be absent or checkpointed. If the WAL is non-empty and Grok is not running, ccb moves it aside (into the safety zip). If Grok is running, the restore is refused unless `--force`. Reproduce in M2 to confirm the severity, and backport a fix to `release/1.x` if it is confirmed.
+L19 is new, found while reviewing 1.x for this TRD: 1.x `atomicReplace` swaps `state.vscdb` but leaves any `state.vscdb-wal` / `-shm` in place. If Cursor crashed or was still running, SQLite could replay a WAL that belongs to the *old* database onto the restored file. The 2.0 restore therefore requires the target's WAL to be absent or checkpointed. If the WAL is non-empty and Grok is not running, ccb moves it aside (into the safety zip). If Grok is running, the restore is refused unless `--force`. As implemented, the stale sidecars are removed through the journal (so a rollback restores them) rather than moved into the safety zip. No 1.x backport: 1.x is unmaintained.
 
 #### 4.5.5 Inventory mapping for the TUI
 

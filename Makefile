@@ -1,5 +1,5 @@
-# Thin wrapper over cargo for 2.x (docs/v2/DISTRIBUTION.md §5). The 1.x Go
-# targets live on the release/1.x branch.
+# Thin wrapper over cargo (docs/v2/DISTRIBUTION.md §5). The 1.x Go sources
+# are at tag v1.1.2.
 BINARY := ccb
 VERSION := $(shell awk -F'"' '/^\[workspace.package\]/{p=1} p && /^version *=/{print $$2; exit}' Cargo.toml)
 

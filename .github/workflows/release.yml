@@ -1,7 +1,9 @@
 name: Release
 
-# 2.x release pipeline (docs/v2/DISTRIBUTION.md §3). Tags on release/1.x keep
-# running the Go workflow from that branch's tree.
+# Release pipeline (docs/VERSIONING.md, docs/v2/DISTRIBUTION.md §3).
+#   vX.Y.Z        stable: GitHub Release + Formula/ccb.rb
+#   vX.Y.Z-rc.N   prerelease: GitHub pre-release + Formula/ccb-beta.rb. Cargo.toml
+#                 keeps X.Y.Z; the build stamps the tag's version (set-version).
 on:
   push:
     tags:
@@ -20,10 +22,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Check tag matches Cargo.toml
+      - name: Set version from tag
         run: |
-          V=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          test "v$V" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != Cargo version $V"; exit 1; }
+          set -euo pipefail
+          V=$(awk -F'"' '/^\[workspace.package\]/{p=1} p && /^version *=/{print $2; exit}' Cargo.toml)
+          T="${GITHUB_REF_NAME#v}"
+          if [[ "$T" == "$V" ]]; then echo "version $V"; exit 0; fi
+          if [[ "$T" == *-* && "${T%%-*}" == "$V" ]]; then
+            awk -v v="$V" -v t="$T" '/^\[workspace.package\]/{p=1} p && !done && $0 == "version = \"" v "\"" {$0 = "version = \"" t "\""; done=1} {print}' Cargo.toml > Cargo.toml.new
+            mv Cargo.toml.new Cargo.toml
+            cargo update --workspace --offline 2>/dev/null || cargo update --workspace
+            grep -q "^version = \"$T\"" Cargo.toml
+            echo "prerelease $T (Cargo.toml has $V)"
+          else
+            echo "tag $GITHUB_REF_NAME does not match Cargo.toml version $V (or $V-<pre>)"; exit 1
+          fi
       - run: cargo xtask dist-assets --out dist-assets
       - uses: actions/upload-artifact@v4
         with:
@@ -46,6 +59,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Set version from tag
+        run: |
+          set -euo pipefail
+          V=$(awk -F'"' '/^\[workspace.package\]/{p=1} p && /^version *=/{print $2; exit}' Cargo.toml)
+          T="${GITHUB_REF_NAME#v}"
+          if [[ "$T" == "$V" ]]; then echo "version $V"; exit 0; fi
+          if [[ "$T" == *-* && "${T%%-*}" == "$V" ]]; then
+            awk -v v="$V" -v t="$T" '/^\[workspace.package\]/{p=1} p && !done && $0 == "version = \"" v "\"" {$0 = "version = \"" t "\""; done=1} {print}' Cargo.toml > Cargo.toml.new
+            mv Cargo.toml.new Cargo.toml
+            cargo update --workspace --offline 2>/dev/null || cargo update --workspace
+            grep -q "^version = \"$T\"" Cargo.toml
+            echo "prerelease $T (Cargo.toml has $V)"
+          else
+            echo "tag $GITHUB_REF_NAME does not match Cargo.toml version $V (or $V-<pre>)"; exit 1
+          fi
       - name: musl toolchain
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
@@ -98,7 +126,9 @@ jobs:
         run: |
           set -euo pipefail
           TAG="$GITHUB_REF_NAME"
+          BASE="${TAG%%-*}"
           NOTES="docs/RELEASE-${TAG}.md"
+          [[ -f "$NOTES" ]] || NOTES="docs/RELEASE-${BASE}.md"
           [[ -f "$NOTES" ]] || NOTES=CHANGELOG.md
           FLAGS=()
           [[ "${{ steps.meta.outputs.prerelease }}" == "true" ]] && FLAGS+=(--prerelease)

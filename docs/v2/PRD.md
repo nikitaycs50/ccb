@@ -5,8 +5,8 @@
 | **Status** | Draft for review. No code has been written yet. |
 | **Date** | 2026-12-09 |
 | **Release** | `ccb` **2.0.0** (major, breaking). It replaces the Go 1.x line. |
-| **Companion docs** | [TRD.md](TRD.md) (technical design) · [TUI.md](TUI.md) (TUI spec) · [DISTRIBUTION.md](DISTRIBUTION.md) (Homebrew and releases) · [MIGRATION.md](MIGRATION.md) (1.x → 2.0) |
-| **Previous product** | `ccb` 1.1.2: Cursor Context Backup (Go). See [../PRD.md](../PRD.md). |
+| **Companion docs** | [TRD.md](TRD.md) (technical design) · [TUI.md](TUI.md) (TUI spec) · [DISTRIBUTION.md](DISTRIBUTION.md) (Homebrew and releases) · [MIGRATION.md](../MIGRATION.md) (1.x → 2.0) |
+| **Previous product** | `ccb` 1.1.2: Cursor Context Backup (Go). See [../PRD.md](../v1/PRD.md). |
 
 ---
 
@@ -150,7 +150,7 @@ ccb list|verify|restore <archive>   → source auto-detected from the archive (1
 |---|---|---|
 | S1 | The default source is Claude Code. `ccb grok …` and `ccb cursor …` run the Grok source with 1.x-compatible flags. | P0 |
 | S2 | `list`, `verify` and `restore` detect the source from the archive. 1.x `ccb-*.zip` files work with no flags. | P0 |
-| S3 | 1.x-only flags on a Claude command (`--global-only`, `-w/--workspace`, `--user-dir`, `--no-auto-close`) fail with code 2 and print the exact `ccb grok …` equivalent. This catches most 1.x cron lines (see [MIGRATION.md](MIGRATION.md)). | P0 |
+| S3 | 1.x-only flags on a Claude command (`--global-only`, `-w/--workspace`, `--user-dir`, `--no-auto-close`) fail with code 2 and print the exact `ccb grok …` equivalent. This catches most 1.x cron lines (see [MIGRATION.md](../MIGRATION.md)). | P0 |
 | S4 | `default_source = "grok"` in the config file (or `CCB_DEFAULT_SOURCE=grok`) brings back 1.x behavior for unprefixed commands, for users who want zero script changes. `ccb claude <command>` always targets Claude Code, whatever the default. | P1 |
 
 ### 7.2 Claude: `backup` (P0)
@@ -243,7 +243,7 @@ Grok archives written by 2.0 stay **readable by 1.x**: same zip layout and same 
 
 ## 8. UX requirements
 
-- **Default output dir:** `~/ccb-backups/` with per-source subfolders (`claude/`, `grok/`). It can be overridden with `-o`, `CCB_OUTPUT_DIR` or the config file, and is never relative to the cwd. Changed from 1.x's `./ccb-backups` (see [MIGRATION.md](MIGRATION.md)).
+- **Default output dir:** `~/ccb-backups/` with per-source subfolders (`claude/`, `grok/`). It can be overridden with `-o`, `CCB_OUTPUT_DIR` or the config file, and is never relative to the cwd. Changed from 1.x's `./ccb-backups` (see [MIGRATION.md](../MIGRATION.md)).
 - **Archive names:**
   - Claude: `ccb-claude-<host>-<ts>[-partial].tar.zst`, `pre-restore-<ts>.tar.zst`, `prune-<ts>.tar.zst`.
   - Grok: `ccb-<host>-<ts>.zip`, 1.x-compatible.
@@ -273,12 +273,12 @@ Grok archives written by 2.0 stay **readable by 1.x**: same zip layout and same 
 
 ## 10. Compatibility and migration (summary)
 
-[MIGRATION.md](MIGRATION.md) has the full detail. The key points:
+[MIGRATION.md](../MIGRATION.md) has the full detail. The key points:
 
 - **Breaking:** unprefixed `ccb backup`, `clean` and `browse` now act on Claude Code. Cursor/Grok users switch to `ccb grok …`, or set `default_source = "grok"`. 1.x-only flags fail with a hint that shows the exact replacement.
 - **Breaking:** the default output dir moves from `./ccb-backups` to `~/ccb-backups/<source>/`.
 - **Compatible:** `ccb list|verify|restore <1.x zip>` work unchanged. Grok zips written by 2.0 restore with 1.x.
-- **Homebrew:** `brew upgrade ccb` moves users to 2.0.0, and the formula caveats explain the source change. A `ccb@1` formula is kept for one year for users who need to pin 1.x.
+- **Homebrew:** `brew upgrade ccb` moves users to 2.0.0, and the formula caveats explain the source change. A frozen, deprecated `ccb@1` formula (1.1.2) is kept until 2027-12-31 for users who need to pin 1.x; 1.x itself is no longer maintained.
 
 ## 11. Distribution (summary)
 
