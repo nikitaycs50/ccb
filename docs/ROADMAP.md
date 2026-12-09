@@ -10,13 +10,23 @@ To suggest an idea: open a GitHub issue or add a **Later** item here via pull re
 
 ## Now
 
-Bugfixes and improvements based on initial tool publication. 
+**Planning ccb 2.0.0**: a Rust rewrite focused on Claude Code, keeping Cursor (now Grok) at 1.x feature level. The plan is in [v2/](v2/README.md) (PRD, TRD, TUI, distribution, migration). No code yet.
+
+- Settle the open questions in [v2/README.md](v2/README.md#open-questions-to-settle-before-or-in-m0) (product name, Grok paths, Claude Code storage behaviors)
+- Confirm the possible 1.x restore issue with stale SQLite `-wal`/`-shm` files ([v2/TRD.md](v2/TRD.md) L19); if real, ship a 1.1.x fix
 
 ---
 
 ## Next
 
-_(Nothing queued — see [CHANGELOG](../CHANGELOG.md) v1.1.0 for the interactive workspace browser.)_
+ccb 2.0.0 milestones ([v2/PRD.md §14](v2/PRD.md#14-milestones)):
+
+1. **M0 Spike:** Cargo workspace, Claude snapshot and archive format, TUI virtualization spike
+2. **M1 Claude core:** backup, list, verify, restore (merge, journal, rollback)
+3. **M2 Grok parity:** `ccb grok …` with 1.x archive compatibility
+4. **M3 Manage:** prune, doctor, remap, schedule, export
+5. **M4 TUI:** full `ccb browse` ([v2/TUI.md](v2/TUI.md))
+6. **M5 Release:** cargo-dist + Homebrew (macOS and Linux), `ccb@1`, docs rewrite
 
 ---
 
@@ -30,19 +40,21 @@ _(Nothing queued — see [CHANGELOG](../CHANGELOG.md) v1.1.0 for the interactive
 
 ### CLI ergonomics
 
-- `ccb list` / `ccb verify`: default to `./ccb-backups` when no path argument (or latest zip for `verify`)
+- `ccb list` / `ccb verify`: default to the output dir when no path argument is given (or the latest archive for `verify`). Folded into 2.0.
 - Post-restore “Reveal in Finder” (macOS), same as backup `--reveal`
 
 ### Backup / restore
 
-- Config file or `CCB_OUTPUT_DIR` env var for personal default output directory
-- Optional encryption at rest for archives (age/gpg) — design carefully with SECURITY.md
+- Config file or `CCB_OUTPUT_DIR` env var for personal default output directory. **Planned in 2.0** ([v2/TRD.md §16](v2/TRD.md)).
+- Optional encryption at rest for archives (age/gpg), designed carefully with SECURITY.md. Planned for 2.1+.
 
 ---
 
 ## Non-goals
 
-Same as [README](../README.md#non-goals-v1): no Windows/npm, no cloud sync, no context parsing/search, no merge-restore, no incremental backups in v1.
+1.x: same as [README](../README.md#non-goals-v1): no Windows/npm, no cloud sync, no context parsing/search, no merge-restore, no incremental backups.
+
+2.0 changes some of these for Claude Code: merge-restore, `--since` partial backups and light parsing (titles, transcript viewer, export) are in scope. See [v2/PRD.md §3](v2/PRD.md#3-goals-and-non-goals-200).
 
 ---
 

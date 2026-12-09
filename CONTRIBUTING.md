@@ -1,5 +1,7 @@
 # Contributing
 
+> **Heads-up:** ccb 2.0 will be a Rust rewrite (Cargo workspace, `cargo nextest`, cargo-dist). See [docs/v2/TRD.md](docs/v2/TRD.md). Until the `v2` branch lands, the Go instructions below apply.
+
 Thanks for your interest in **Cursor Context Backup (`ccb`)**.
 
 ## Requirements

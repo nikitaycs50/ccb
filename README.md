@@ -1,5 +1,7 @@
 # Cursor Context Backup (`ccb`)
 
+> **ccb 2.0 is being planned:** a full Rust rewrite focused on backing up, restoring, browsing and cleaning up **Claude Code** context, with a new TUI. Cursor (now Grok) support stays, at today's feature level, under `ccb grok …`. Plans: [docs/v2/](docs/v2/README.md). Everything below describes the current 1.x release.
+
 **Scriptable backup, restore, and cleanup for Cursor context storage** on macOS and Linux.
 
 ![ccb browse — MC-style workspace browser TUI](images/tui.png)

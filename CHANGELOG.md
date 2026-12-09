@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
+### Docs
+
+- Planning documents for **ccb 2.0.0**, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support: [docs/v2/](docs/v2/README.md) (PRD, TRD, TUI spec, Homebrew distribution, migration guide draft)
+- 1.x docs gained a pointer to the 2.0 plan; 1.x behavior is unchanged
+
 ## [1.1.2] — 2026-08-04
 
 Packaging release — `ccb` is ready for Homebrew distribution via `nikitaycs50/homebrew-tap`.

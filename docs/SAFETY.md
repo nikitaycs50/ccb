@@ -1,5 +1,7 @@
 # Safety Model
 
+> **Applies to ccb 1.x (Cursor).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release.
+
 `ccb` operates on your only copy of Cursor **context storage**. This document explains safeguards.
 
 ## WAL and consistent copies

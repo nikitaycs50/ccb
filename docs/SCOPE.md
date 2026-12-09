@@ -1,5 +1,7 @@
 # What `ccb` backs up (scope)
 
+> **Applies to ccb 1.x (Cursor).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release.
+
 **Cursor Context Backup** operates on **context storage** — the composer/agent state Cursor persists in local SQLite files. Context is more than chat: it includes conversations, agent state, checkpoints, and related artifacts stored inside the database.
 
 `ccb` takes **whole-file snapshots** (`VACUUM INTO`) of those databases. It moves opaque bytes; it does not parse, search, or export individual messages.

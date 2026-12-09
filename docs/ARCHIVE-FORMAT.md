@@ -1,5 +1,7 @@
 # Archive Format
 
+> **Applies to ccb 1.x (Cursor).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release.
+
 `ccb` backups are single zip files containing whole SQLite snapshots of Cursor **context storage**. See [SCOPE.md](SCOPE.md) for what is included.
 
 With this layout:

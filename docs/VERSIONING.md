@@ -1,5 +1,7 @@
 # Versioning
 
+> **Applies to ccb 1.x (Go).** From 2.0 the version source moves to `Cargo.toml` and releases are built by cargo-dist, which pushes the Homebrew formula automatically. See [v2/DISTRIBUTION.md §5](v2/DISTRIBUTION.md#5-versioning-20-onwards). The 1.x process below still applies to `release/1.x`.
+
 `ccb` uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
 ## Source of truth

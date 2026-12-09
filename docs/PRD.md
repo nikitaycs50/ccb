@@ -1,5 +1,7 @@
 # PRD: Cursor Context Backup (`ccb`) CLI
 
+> **Applies to ccb 1.x (Cursor, Go).** ccb 2.0, a Rust rewrite focused on Claude Code that keeps Cursor (now Grok) support, is being planned in [docs/v2/](v2/README.md). This page will be rewritten for 2.0 at release. The 2.0 PRD is [v2/PRD.md](v2/PRD.md).
+
 Reference copy of the product requirements. See [HOW-TO.md](HOW-TO.md) for usage and [SCOPE.md](SCOPE.md) for what context means.
 
 ## Problem
