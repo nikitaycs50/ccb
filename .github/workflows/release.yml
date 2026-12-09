@@ -50,7 +50,7 @@ jobs:
       matrix:
         include:
           - { target: aarch64-apple-darwin, os: macos-15, legacy: ccb-darwin-arm64 }
-          - { target: x86_64-apple-darwin, os: macos-15, legacy: ccb-darwin-amd64 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel, legacy: ccb-darwin-amd64 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, legacy: ccb-linux-amd64 }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, legacy: ccb-linux-arm64 }
     runs-on: ${{ matrix.os }}
@@ -141,7 +141,8 @@ jobs:
 
   homebrew:
     needs: publish
-    runs-on: macos-15
+    # Intel pool: macOS arm64 runners are often capacity-constrained.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
