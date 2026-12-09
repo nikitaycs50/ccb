@@ -179,7 +179,9 @@ jobs:
           cp tap/Formula/*.rb "$(brew --repository)/Library/Taps/local/homebrew-release/Formula/"
           brew trust --tap local/release 2>/dev/null || true
           brew style "local/release/$FORMULA"
-          brew audit --strict "local/release/$FORMULA"
+          # Skip the cross-formula conflicts audit: during the beta the tap holds
+          # ccb 1.x (no reciprocal declaration) and ccb-beta comes and goes.
+          brew audit --strict --except=conflicts "local/release/$FORMULA"
           cd tap
           git config user.name "ccb release bot"
           git config user.email "actions@users.noreply.github.com"
