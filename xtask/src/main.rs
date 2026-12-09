@@ -124,7 +124,7 @@ fn brew_formula(version: &str, sums: &Path, template: &Path, out: Option<&Path>,
         if beta { ("CcbBeta", "ccb-beta", "\n  conflicts_with \"ccb\", because: \"both install a `ccb` binary\"\n") } else { ("Ccb", "ccb", "") };
     s = s.replace("{{class}}", class).replace("{{formula}}", formula).replace("{{extra}}", extra);
     for t in TARGETS {
-        let file = format!("ccb-{t}.tar.xz");
+        let file = format!("ccb-{version}-{t}.tar.xz");
         let h = by_file.get(&file).ok_or_else(|| format!("{file} missing from SHA256SUMS"))?;
         if h.len() != 64 || !h.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!("bad sha256 for {file}"));

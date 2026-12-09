@@ -2,8 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, master, v2]
+    branches: [main]
   pull_request:
+
+# A newer commit on the same pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -27,7 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+        # Pull requests: one macOS and one Linux runner. main: all four.
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["macos-15","ubuntu-latest"]') || fromJSON('["macos-15","macos-15-intel","ubuntu-latest","ubuntu-24.04-arm"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -82,23 +88,30 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build release tarball
+        # Checks packaging, not speed: skip fat LTO (about 4x faster to build).
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: make release-dry
       - name: Render formulae into a local tap
         run: |
           set -euo pipefail
+          V=$(make -s version)
+          echo "V=$V" >> "$GITHUB_ENV"
           H=$(awk '{print $1}' dist/SHA256SUMS)
           {
-            echo "$H  ccb-aarch64-apple-darwin.tar.xz"
+            echo "$H  ccb-$V-aarch64-apple-darwin.tar.xz"
             for t in x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
-              echo "$(printf 'a%.0s' {1..64})  ccb-$t.tar.xz"
+              echo "$(printf 'a%.0s' {1..64})  ccb-$V-$t.tar.xz"
             done
           } > "$RUNNER_TEMP/SHA256SUMS"
           brew tap-new --no-git local/ci
           T="$(brew --repository)/Library/Taps/local/homebrew-ci/Formula"
-          cargo xtask brew-formula --version 2.0.0 --sums "$RUNNER_TEMP/SHA256SUMS" --out "$T/ccb.rb"
-          cargo xtask brew-formula --version 2.0.0 --sums "$RUNNER_TEMP/SHA256SUMS" --beta --out "$T/ccb-beta.rb"
-          cp dist/ccb-aarch64-apple-darwin.tar.xz "$RUNNER_TEMP/"
-          sed -i '' "s|https://github.com/nikitaycs50/ccb/releases/download/v2.0.0/ccb-aarch64-apple-darwin.tar.xz|file://$RUNNER_TEMP/ccb-aarch64-apple-darwin.tar.xz|" "$T/ccb-beta.rb"
+          cargo xtask brew-formula --version "$V" --sums "$RUNNER_TEMP/SHA256SUMS" --out "$T/ccb.rb"
+          cargo xtask brew-formula --version "$V" --sums "$RUNNER_TEMP/SHA256SUMS" --beta --out "$T/ccb-beta.rb"
+          cp "dist/ccb-$V-aarch64-apple-darwin.tar.xz" "$RUNNER_TEMP/"
+          sed -i '' "s|https://github.com/nikitaycs50/ccb/releases/download/v$V/ccb-$V-aarch64-apple-darwin.tar.xz|file://$RUNNER_TEMP/ccb-$V-aarch64-apple-darwin.tar.xz|" "$T/ccb-beta.rb"
+          grep -q "file://" "$T/ccb-beta.rb"
           cp packaging/homebrew/ccb@1.rb "$T/ccb@1.rb"
           brew trust --tap local/ci 2>/dev/null || true
       - name: brew style + audit
@@ -111,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           brew install local/ci/ccb-beta
-          ccb version | grep 2.0.0
+          ccb version | grep "$V"
           brew test local/ci/ccb-beta
           test -f "$(brew --prefix)/share/zsh/site-functions/_ccb"
           test -f "$(brew --prefix)/share/man/man1/ccb.1"

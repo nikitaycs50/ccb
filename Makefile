@@ -50,7 +50,7 @@ clean:
 
 # Local dry run for the host target: release binary + assets + tarball + checksum
 release-dry: release assets
-	@set -e; T=$$(rustc -vV | awk '/^host/{print $$2}'); N=ccb-$$T; \
+	@set -e; T=$$(rustc -vV | awk '/^host/{print $$2}'); N=ccb-$(VERSION)-$$T; \
 	rm -rf dist && mkdir -p dist/$$N; \
 	cp target/release/$(BINARY) dist/$$N/; cp -R target/dist-assets/completions target/dist-assets/man dist/$$N/; \
 	cp README.md LICENSE CHANGELOG.md dist/$$N/; tar -C dist -cJf dist/$$N.tar.xz $$N; \

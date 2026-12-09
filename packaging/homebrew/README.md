@@ -14,7 +14,7 @@ cargo xtask brew-formula --version 2.0.0 --sums dist/SHA256SUMS --out ccb.rb
 cargo xtask brew-formula --version 2.0.0-rc.1 --sums dist/SHA256SUMS --beta --out ccb-beta.rb
 ```
 
-`SHA256SUMS` must list all four tarballs (`ccb-{aarch64,x86_64}-apple-darwin.tar.xz`, `ccb-{aarch64,x86_64}-unknown-linux-musl.tar.xz`). Rendering fails if one is missing or a placeholder is left.
+`SHA256SUMS` must list all four tarballs (`ccb-<version>-{aarch64,x86_64}-apple-darwin.tar.xz`, `ccb-<version>-{aarch64,x86_64}-unknown-linux-musl.tar.xz`). The version in the file names is how Homebrew learns the version, so the formula has no `version` line. Rendering fails if one is missing or a placeholder is left.
 
 ## Testing a formula locally
 
