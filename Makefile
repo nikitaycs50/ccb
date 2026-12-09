@@ -1,45 +1,60 @@
-MODULE := github.com/nikitaycs50/ccb
+# Thin wrapper over cargo for 2.x (docs/v2/DISTRIBUTION.md §5). The 1.x Go
+# targets live on the release/1.x branch.
 BINARY := ccb
-VERSION_FILE := VERSION
-VERSION := $(shell cat $(VERSION_FILE))
-LDFLAGS := -ldflags "-X github.com/nikitaycs50/ccb/internal/version.Version=$(VERSION)"
+VERSION := $(shell awk -F'"' '/^\[workspace.package\]/{p=1} p && /^version *=/{print $$2; exit}' Cargo.toml)
 
-.PHONY: all build install test clean cross checksums release-dry version bump-patch bump-minor bump-major test-e2e
+.PHONY: all build release install test test-e2e lint fmt assets formula fixture clean release-dry version bump-patch bump-minor bump-major
 
 all: build
 
 build:
-	go build $(LDFLAGS) -o bin/$(BINARY) ./cmd/ccb
+	cargo build -p ccb-cli
+
+release:
+	cargo build --release -p ccb-cli
 
 install:
-	go install $(LDFLAGS) ./cmd/ccb
+	cargo install --path crates/ccb-cli --locked
 
 test:
-	go test ./...
+	cargo test --workspace
 
-test-e2e: build
-	go test ./test/e2e/... -v
+# 1.x compatibility: CCB1_BIN=/path/to/ccb-1.1.2 make test-e2e
+test-e2e:
+	cargo test -p ccb-grok --test compat
+	cargo test -p ccb-claude --test e2e
+	cargo test -p ccb-tui
+
+lint:
+	cargo fmt --all --check
+	cargo clippy --workspace --all-targets -- -D warnings
+
+fmt:
+	cargo fmt --all
+
+# Completions + man pages into target/dist-assets
+assets:
+	cargo xtask dist-assets --out target/dist-assets
+
+# Render the Homebrew formula: make formula SUMS=dist/SHA256SUMS
+formula:
+	cargo xtask brew-formula --version $(VERSION) --sums $(SUMS)
+
+# Synthetic ~/.claude for manual testing: make fixture OUT=/tmp/claude-fixture
+fixture:
+	cargo xtask gen-fixture --out $(or $(OUT),target/fixture/claude)
 
 clean:
-	rm -rf bin/ dist/
+	cargo clean
+	rm -rf dist/
 
-cross:
-	mkdir -p dist
-	GOOS=darwin GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY)-darwin-amd64 ./cmd/ccb
-	GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o dist/$(BINARY)-darwin-arm64 ./cmd/ccb
-	GOOS=linux GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY)-linux-amd64 ./cmd/ccb
-	GOOS=linux GOARCH=arm64 go build $(LDFLAGS) -o dist/$(BINARY)-linux-arm64 ./cmd/ccb
-
-# sha256 over release binaries in dist/ (Homebrew + GitHub Release)
-checksums:
-	@test -d dist || (echo "run make cross first" >&2; exit 1)
-	cd dist && shasum -a 256 ccb-darwin-amd64 ccb-darwin-arm64 ccb-linux-amd64 ccb-linux-arm64 > SHA256SUMS
-	@echo "Wrote dist/SHA256SUMS"
-	@cat dist/SHA256SUMS
-
-# Local dry-run: binaries + checksums only (no upload)
-release-dry: clean cross checksums
-	@echo "Release artifacts ready in dist/ for v$(VERSION)"
+# Local dry run for the host target: release binary + assets + tarball + checksum
+release-dry: release assets
+	@set -e; T=$$(rustc -vV | awk '/^host/{print $$2}'); N=ccb-$$T; \
+	rm -rf dist && mkdir -p dist/$$N; \
+	cp target/release/$(BINARY) dist/$$N/; cp -R target/dist-assets/completions target/dist-assets/man dist/$$N/; \
+	cp README.md LICENSE CHANGELOG.md dist/$$N/; tar -C dist -cJf dist/$$N.tar.xz $$N; \
+	cd dist && shasum -a 256 $$N.tar.xz > SHA256SUMS && cat SHA256SUMS
 
 version:
 	@echo $(VERSION)

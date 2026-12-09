@@ -2,36 +2,116 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, v2]
   pull_request:
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.22"
-      - run: go test ./...
-      - run: go build -o ccb ./cmd/ccb
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
 
-  build-matrix:
+jobs:
+  check:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          go-version: "1.22"
-      - run: GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -ldflags "-X github.com/nikitaycs50/ccb/internal/version.Version=$(cat VERSION)" -o ccb-${{ matrix.goos }}-${{ matrix.goarch }} ./cmd/ccb
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo doc --workspace --no-deps
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+
+  compat-1x:
+    # 2.x must read 1.x Grok/Cursor zips and 1.x must read 2.x zips.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Download ccb 1.1.2
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ccb1" https://github.com/nikitaycs50/ccb/releases/download/v1.1.2/ccb-linux-amd64
+          chmod +x "$RUNNER_TEMP/ccb1"
+      - run: cargo test -p ccb-grok --test compat
+        env:
+          CCB1_BIN: ${{ runner.temp }}/ccb1
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Binary against a generated fixture
+        run: |
+          set -euo pipefail
+          cargo build --release -p ccb-cli
+          export CCB_STATE_DIR="$RUNNER_TEMP/state" CCB_CONFIG="$RUNNER_TEMP/config.toml"
+          cargo xtask gen-fixture --out "$RUNNER_TEMP/claude" --projects 20 --sessions 400
+          B=target/release/ccb
+          $B backup --claude-dir "$RUNNER_TEMP/claude" -o "$RUNNER_TEMP/out" -y
+          A=$(ls "$RUNNER_TEMP"/out/ccb-claude-*.tar.zst)
+          $B verify "$A"
+          tar --zstd -tf "$A" > /dev/null
+          $B restore "$A" --claude-dir "$RUNNER_TEMP/claude" --dry-run
+          $B prune --missing-only --claude-dir "$RUNNER_TEMP/claude" -y -o "$RUNNER_TEMP/out"
+          $B restore "$(ls "$RUNNER_TEMP"/out/prune-*.tar.zst)" --claude-dir "$RUNNER_TEMP/claude" -y -o "$RUNNER_TEMP/out"
+          test "$(find "$RUNNER_TEMP/claude/projects" -name '*.jsonl' | wc -l)" -eq 400
+          $B browse --claude-dir "$RUNNER_TEMP/claude" < /dev/null | head -3
+
+  packaging:
+    # Render the formula, lint/audit it inside a tap, then install the beta
+    # variant from a locally built tarball and run `brew test`.
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release tarball
+        run: make release-dry
+      - name: Render formulae into a local tap
+        run: |
+          set -euo pipefail
+          H=$(awk '{print $1}' dist/SHA256SUMS)
+          {
+            echo "$H  ccb-aarch64-apple-darwin.tar.xz"
+            for t in x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
+              echo "$(printf 'a%.0s' {1..64})  ccb-$t.tar.xz"
+            done
+          } > "$RUNNER_TEMP/SHA256SUMS"
+          brew tap-new --no-git local/ci
+          T="$(brew --repository)/Library/Taps/local/homebrew-ci/Formula"
+          cargo xtask brew-formula --version 2.0.0 --sums "$RUNNER_TEMP/SHA256SUMS" --out "$T/ccb.rb"
+          cargo xtask brew-formula --version 2.0.0 --sums "$RUNNER_TEMP/SHA256SUMS" --beta --out "$T/ccb-beta.rb"
+          cp dist/ccb-aarch64-apple-darwin.tar.xz "$RUNNER_TEMP/"
+          sed -i '' "s|https://github.com/nikitaycs50/ccb/releases/download/v2.0.0/ccb-aarch64-apple-darwin.tar.xz|file://$RUNNER_TEMP/ccb-aarch64-apple-darwin.tar.xz|" "$T/ccb-beta.rb"
+          cp packaging/homebrew/ccb@1.rb "$T/ccb@1.rb"
+          brew trust --tap local/ci 2>/dev/null || true
+      - name: brew style + audit
+        run: |
+          brew style local/ci/ccb local/ci/ccb-beta local/ci/ccb@1
+          brew audit --strict local/ci/ccb local/ci/ccb@1
+      - name: brew install + test (beta formula, local tarball)
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          set -euo pipefail
+          brew install local/ci/ccb-beta
+          ccb version | grep 2.0.0
+          brew test local/ci/ccb-beta
+          test -f "$(brew --prefix)/share/zsh/site-functions/_ccb"
+          test -f "$(brew --prefix)/share/man/man1/ccb.1"

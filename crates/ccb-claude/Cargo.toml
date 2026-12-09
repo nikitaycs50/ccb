@@ -1,0 +1,19 @@
+[package]
+name = "ccb-claude"
+description = "Claude Code source for ccb: discovery, index, backup, restore, prune, doctor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ccb-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rayon.workspace = true
+globset.workspace = true
+memchr.workspace = true
+blake3.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

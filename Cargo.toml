@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = ["crates/ccb-core", "crates/ccb-claude", "crates/ccb-grok", "crates/ccb-tui", "crates/ccb-cli", "xtask"]
+default-members = ["crates/ccb-cli"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/nikitaycs50/ccb"
+
+[workspace.dependencies]
+ccb-core = { path = "crates/ccb-core" }
+ccb-claude = { path = "crates/ccb-claude" }
+ccb-grok = { path = "crates/ccb-grok" }
+ccb-tui = { path = "crates/ccb-tui" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+blake3 = "1"
+sha2 = "0.10"
+zstd = "0.13"
+zstd-safe = "7"
+tar = "0.4"
+rayon = "1"
+globset = "0.4"
+memchr = "2"
+libc = "0.2"
+toml = "0.8"
+tempfile = "3"
+crossbeam-channel = "0.5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+ratatui = "0.29"
+crossterm = "0.28"
+nucleo-matcher = "0.3"
+unicode-width = "0.2"
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+clap_complete = "4"
+clap_mangen = "0.2"
+indicatif = "0.17"
+ctrlc = "3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 2

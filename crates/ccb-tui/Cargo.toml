@@ -1,0 +1,21 @@
+[package]
+name = "ccb-tui"
+description = "ccb browse: terminal UI for Claude Code and Grok context"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ccb-core.workspace = true
+ccb-claude.workspace = true
+ccb-grok.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+nucleo-matcher.workspace = true
+unicode-width.workspace = true
+serde_json.workspace = true
+crossbeam-channel.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

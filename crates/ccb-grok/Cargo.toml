@@ -1,0 +1,20 @@
+[package]
+name = "ccb-grok"
+description = "Grok (formerly Cursor) source for ccb: 1.x-compatible SQLite context backup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ccb-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+zip.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+
+
+[dev-dependencies]
+rusqlite.workspace = true

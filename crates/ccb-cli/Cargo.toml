@@ -1,0 +1,30 @@
+[package]
+name = "ccb-cli"
+description = "ccb: Claude Context Backup (also Grok and Cursor)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+default-run = "ccb"
+
+[[bin]]
+name = "ccb"
+path = "src/main.rs"
+
+[dependencies]
+ccb-core.workspace = true
+ccb-claude.workspace = true
+ccb-grok.workspace = true
+ccb-tui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+clap_mangen.workspace = true
+indicatif.workspace = true
+ctrlc.workspace = true
+crossterm.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

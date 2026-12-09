@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+ccb-cli = { path = "../crates/ccb-cli" }
+clap.workspace = true
+clap_complete.workspace = true
+clap_mangen.workspace = true
+serde_json.workspace = true
