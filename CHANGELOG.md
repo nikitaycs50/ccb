@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 ## [Unreleased]
 
-## [2.0.0] — Unreleased
+## [2.0.0] — 2026-12-09
 
 **ccb is now Claude Context Backup**: a rewrite in Rust that backs up, restores, browses and cleans up **Claude Code** context by default, and keeps **Grok** and **Cursor** support at 1.x feature level under `ccb grok …` (alias `ccb cursor …`). Upgrade guide: [docs/MIGRATION.md](docs/MIGRATION.md).
 
