@@ -1,7 +1,7 @@
 //! The single home for human formatting and parsing (bytes, durations, times).
 
 use crate::{Error, Result};
-use chrono::{DateTime, Local, Utc};
+use jiff::{civil::Date, tz::TimeZone, Timestamp, ZonedDateTime};
 use std::time::{Duration, SystemTime};
 
 /// Binary-unit byte formatting: `512 B`, `1.5 KB`, `12.3 MB`, `1.9 GB`.
@@ -65,28 +65,38 @@ pub fn parse_since(s: &str) -> Result<SystemTime> {
     if let Ok(d) = parse_duration(s) {
         return Ok(SystemTime::now() - d);
     }
-    if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
-        return Ok(dt.with_timezone(&Utc).into());
+    if let Some(t) = parse_rfc3339(s) {
+        return Ok(t);
     }
-    if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
-        let dt = d.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).single();
-        if let Some(dt) = dt {
-            return Ok(dt.into());
+    if let Ok(d) = s.trim().parse::<Date>() {
+        if let Some(t) = d.to_zoned_datetime(TimeZone::system()).ok().and_then(|z| SystemTime::try_from(z.timestamp()).ok()) {
+            return Ok(t);
         }
     }
     Err(Error::Usage(format!("invalid --since {s:?}: use a duration (7d), a date (2026-12-01) or `last`")))
 }
 
+fn ts(t: SystemTime) -> Timestamp {
+    Timestamp::try_from(t).unwrap_or(Timestamp::UNIX_EPOCH)
+}
+
+fn local(t: SystemTime) -> ZonedDateTime {
+    ts(t).to_zoned_datetime(TimeZone::system())
+}
+
+/// `2026-12-09T10:15:00Z` (UTC, whole seconds, truncated).
 pub fn rfc3339(t: SystemTime) -> String {
-    DateTime::<Utc>::from(t).to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+    Timestamp::from_second(ts(t).as_second()).unwrap_or(Timestamp::UNIX_EPOCH).strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
+/// `2026-12-09T10:15:00.123456789Z` (UTC, always 9 fractional digits).
 pub fn rfc3339_nanos(t: SystemTime) -> String {
-    DateTime::<Utc>::from(t).to_rfc3339_opts(chrono::SecondsFormat::Nanos, true)
+    ts(t).strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string()
 }
 
+/// RFC 3339 with any offset (`Z`, `+02:00`).
 pub fn parse_rfc3339(s: &str) -> Option<SystemTime> {
-    DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&Utc).into())
+    s.trim().parse::<Timestamp>().ok().and_then(|t| SystemTime::try_from(t).ok())
 }
 
 /// Local timestamp used in archive names: `20261209-104455`.
@@ -94,15 +104,15 @@ pub fn stamp() -> String {
     if let Ok(fixed) = std::env::var("CCB_FIXED_STAMP") {
         return fixed;
     }
-    Local::now().format("%Y%m%d-%H%M%S").to_string()
+    local(SystemTime::now()).strftime("%Y%m%d-%H%M%S").to_string()
 }
 
 pub fn local_datetime(t: SystemTime) -> String {
-    DateTime::<Local>::from(t).format("%Y-%m-%d %H:%M").to_string()
+    local(t).strftime("%Y-%m-%d %H:%M").to_string()
 }
 
 pub fn local_date(t: SystemTime) -> String {
-    DateTime::<Local>::from(t).format("%Y-%m-%d").to_string()
+    local(t).strftime("%Y-%m-%d").to_string()
 }
 
 /// Relative time: `just now`, `12m ago`, `3h ago`, `5d ago`, `4mo ago`, `2y ago`.
@@ -184,5 +194,20 @@ mod tests {
         assert_eq!(parse_duration("180d").unwrap().as_secs(), 180 * 86400);
         assert_eq!(parse_duration("12h").unwrap().as_secs(), 12 * 3600);
         assert!(parse_duration("abc").is_err());
+    }
+
+    #[test]
+    fn times() {
+        let t = SystemTime::UNIX_EPOCH + Duration::new(1_765_275_300, 123_456_789);
+        assert_eq!(rfc3339(t), "2025-12-09T10:15:00Z");
+        assert_eq!(rfc3339_nanos(t), "2025-12-09T10:15:00.123456789Z");
+        assert_eq!(rfc3339_nanos(SystemTime::UNIX_EPOCH), "1970-01-01T00:00:00.000000000Z");
+        assert_eq!(parse_rfc3339(&rfc3339_nanos(t)), Some(t));
+        assert_eq!(parse_rfc3339("2025-12-09T12:15:00+02:00"), Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_765_275_300)));
+        assert!(parse_rfc3339("yesterday").is_none());
+        assert!(parse_since("2026-12-01").is_ok());
+        assert!(parse_since("7d").is_ok());
+        assert!(parse_since("nope").is_err());
+        assert_eq!(stamp().len(), 15);
     }
 }

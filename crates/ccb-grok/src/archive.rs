@@ -215,7 +215,8 @@ pub fn members(zip: &Path) -> Result<Vec<(String, u64)>> {
     let mut v = Vec::new();
     for i in 0..z.len() {
         let f = z.by_index_raw(i).map_err(|e| zerr(zip, e))?;
-        v.push((f.name().to_string(), f.size()));
+        let name = f.name().map_err(|e| zerr(zip, e))?.to_string();
+        v.push((name, f.size()));
     }
     Ok(v)
 }

@@ -57,7 +57,13 @@ pub fn verify(zip: &Path, deep: bool) -> Result<GrokVerify> {
                 continue;
             }
         };
-        let name = f.name().to_string();
+        let name = match f.name() {
+            Ok(n) => n.to_string(),
+            Err(e) => {
+                v.checks.push((format!("member #{i}"), false, format!("invalid name: {e}")));
+                continue;
+            }
+        };
         let mut h = <sha2::Sha256 as sha2::Digest>::new();
         let mut buf = vec![0u8; 1 << 20];
         let r: std::io::Result<()> = (|| loop {

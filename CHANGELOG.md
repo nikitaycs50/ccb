@@ -46,6 +46,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versioning: [SemVer](ht
 
 - Restore could leave a stale SQLite `-wal`/`-shm` next to the restored database, which SQLite might replay onto it. Restore now removes them (journaled) and refuses to run while the app has unsaved changes in its write-ahead log, unless `--force`.
 - A failed restore now rolls back completely, including workspace folders it had created.
+- The bundled SQLite is 3.54.1, which fixes CVE-2026-119375 (opening a database together with an untrusted `-wal` file).
 
 ## [1.1.2] — 2026-08-04
 
