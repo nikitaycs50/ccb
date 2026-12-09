@@ -49,7 +49,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { target: aarch64-apple-darwin, os: macos-15, legacy: ccb-darwin-arm64 }
+          # Cross-compiled on Intel: macOS arm64 runners are often capacity-constrained.
+          - { target: aarch64-apple-darwin, os: macos-15-intel, legacy: ccb-darwin-arm64 }
           - { target: x86_64-apple-darwin, os: macos-15-intel, legacy: ccb-darwin-amd64 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, legacy: ccb-linux-amd64 }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, legacy: ccb-linux-arm64 }

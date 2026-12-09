@@ -21,7 +21,7 @@
 
 | Target triple | Runner | Notes |
 |---|---|---|
-| `aarch64-apple-darwin` | `macos-15` (arm64) | Native |
+| `aarch64-apple-darwin` | `macos-15-intel` (cross-compiled) | macOS arm64 runners are often capacity-constrained; the binary is still tested natively by CI and the release smoke job on `macos-15` |
 | `x86_64-apple-darwin` | `macos-15-intel` (native) | Intel pool; keeps load off the often-busy arm64 runners |
 | `x86_64-unknown-linux-musl` | `ubuntu-latest` | Static. Runs on any distro supported by Homebrew-on-Linux. |
 | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` (or `cargo-zigbuild` cross) | Static |
