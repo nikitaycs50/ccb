@@ -21,8 +21,8 @@
 
 | Target triple | Runner | Notes |
 |---|---|---|
-| `aarch64-apple-darwin` | `macos-14` (arm64) | Native |
-| `x86_64-apple-darwin` | `macos-14` (cross from arm64; tests run on `macos-15-intel`) | GitHub retired `macos-13` |
+| `aarch64-apple-darwin` | `macos-15` (arm64) | Native |
+| `x86_64-apple-darwin` | `macos-15` (cross from arm64; tests run on `macos-15-intel`) | GitHub retired `macos-13` |
 | `x86_64-unknown-linux-musl` | `ubuntu-latest` | Static. Runs on any distro supported by Homebrew-on-Linux. |
 | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` (or `cargo-zigbuild` cross) | Static |
 
@@ -63,7 +63,7 @@ Release-level files: `SHA256SUMS` (covering all tarballs), `ccb-installer.sh` (c
                                                               • brew style + brew audit --strict --online (in a brew container)
                                                               • push to nikitaycs50/homebrew-tap (token: HOMEBREW_TAP_TOKEN)
                                                                           ▼
-                                                              smoke (macos-14, macos-15-intel, ubuntu x86_64, ubuntu arm64)
+                                                              smoke (macos-15, macos-15-intel, ubuntu x86_64, ubuntu arm64)
                                                               • brew install nikitaycs50/tap/ccb
                                                               • ccb version | grep X.Y.Z
                                                               • brew test ccb

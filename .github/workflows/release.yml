@@ -49,8 +49,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { target: aarch64-apple-darwin, os: macos-14, legacy: ccb-darwin-arm64 }
-          - { target: x86_64-apple-darwin, os: macos-14, legacy: ccb-darwin-amd64 }
+          - { target: aarch64-apple-darwin, os: macos-15, legacy: ccb-darwin-arm64 }
+          - { target: x86_64-apple-darwin, os: macos-15, legacy: ccb-darwin-amd64 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, legacy: ccb-linux-amd64 }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, legacy: ccb-linux-arm64 }
     runs-on: ${{ matrix.os }}
@@ -144,7 +144,7 @@ jobs:
 
   homebrew:
     needs: publish
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -191,7 +191,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+        os: [macos-15, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Homebrew (Linux)
